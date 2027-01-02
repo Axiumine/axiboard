@@ -32,6 +32,7 @@ import { isOverviewUnsaved, leaveOverview } from '../overview/edit/leave';
 import { forkSessionInPlace } from '../projects/menus-items';
 import type { JsonlEntry } from '../transcript/entries';
 import { getJsonlSearch, isJsonlViewCurrent, openJsonlViewer, renderEntries, setBodyMessage } from '../transcript/viewer';
+import { keepPlace, stayAtEnd } from '../transcript/keep-place';
 import type { TranscriptSession } from '../transcript/viewer';
 import type { SessionReadAnswer } from '../../../common/ipc/types';
 import { present } from '../../../common/present';
@@ -193,12 +194,15 @@ export async function showStoppedSession(session: StoppedSession): Promise<void>
 
   let answer: SessionReadAnswer | null | undefined;
   try {
-    answer = await window.api.readSessionTail(session.sessionId, STOPPED_FIRST_ENTRIES);
+    answer = await window.api.readSessionEnd(session.sessionId, STOPPED_FIRST_ENTRIES);
   } catch (err) {
     answer = readFailure(err);
   }
-  if (!isStoppedViewCurrent(view)) return;
-  const result = present(answer, 'answer of the transcript');
+  if (isStoppedViewCurrent(view)) await showEnd(view, present(answer, 'answer of the transcript'));
+}
+
+/** The last messages, as soon as they are read. */
+async function showEnd(view: StoppedView, result: SessionReadAnswer): Promise<void> {
   // One that never wrote its transcript has no messages; it can still be resumed.
   if (result.error && result.error !== 'Session not found in cache') {
     setBodyMessage('Error loading messages: ' + result.error);
@@ -209,8 +213,18 @@ export async function showStoppedSession(session: StoppedSession): Promise<void>
   view.before = result.before || 0;
   view.earlier = result.earlier || 0;
   renderEntries(view.entries);
-  el('jsonlViewerBody').scrollTop = el('jsonlViewerBody').scrollHeight;
+  stayAtEnd(el('jsonlViewerBody'));
   getJsonlSearch()?.refresh();
+  paintStoppedSession();
+  if (!result.error && result.before === undefined) await findPlace(view, result);
+}
+
+/** How many messages come before the ones on screen: it is counted once they are there, as it can take the whole file. */
+async function findPlace(view: StoppedView, { cursor, shown, messages }: SessionReadAnswer): Promise<void> {
+  const place = await window.api.readSessionPlace(view.session.sessionId, cursor, shown, messages).catch(readFailure);
+  if (!isStoppedViewCurrent(view) || !place || place.error) return;
+  view.before = place.before || 0;
+  view.earlier = place.earlier || 0;
   paintStoppedSession();
 }
 
@@ -312,9 +326,9 @@ export async function loadEarlierMessages(count: number): Promise<void> {
     view.earlier = Number(result.earlier);
     view.choice = 0;
     // All of them again: a tool call now above may have its result further down.
-    const fromBottom = el('jsonlViewerBody').scrollHeight - el('jsonlViewerBody').scrollTop;
+    const keep = keepPlace(el('jsonlViewerBody'));
     renderEntries(view.entries);
-    el('jsonlViewerBody').scrollTop = el('jsonlViewerBody').scrollHeight - fromBottom;
+    keep();
     getJsonlSearch()?.refresh();
   }
   paintStoppedSession();

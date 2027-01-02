@@ -79,7 +79,7 @@ describe('ChatPanel rows', () => {
   test('draws a row for each kind of item', async () => {
     mount();
     await screen.findByText('Fix the bug in src/app.ts');
-    expect(api.readSessionTail).toHaveBeenCalledWith('s1', 500);
+    expect(api.readSessionEnd).toHaveBeenCalledWith('s1', 500);
     // assistant markdown, the fenced code, and the path in `code` as a link
     expect(screen.getByText('const a = 1;')).toBeInTheDocument();
     expect(document.querySelector('code.chat-path')).toHaveTextContent('src/app.ts');
@@ -102,7 +102,7 @@ describe('ChatPanel rows', () => {
   });
 
   test('a tool row opens to its details: command, output, diff', async () => {
-    api.readSessionTail.mockResolvedValue({
+    api.readSessionEnd.mockResolvedValue({
       entries: [
         message('assistant', [call('t3', 'Bash', { command: 'npm test' })]),
         message('user', [result('t3', 'all green')]),
@@ -122,7 +122,7 @@ describe('ChatPanel rows', () => {
   });
 
   test('a running tool opens its group and spins only while the session works', async () => {
-    api.readSessionTail.mockResolvedValue({
+    api.readSessionEnd.mockResolvedValue({
       entries: [message('assistant', [call('a', 'Read', { file_path: '/work/a.ts' })]), message('user', [result('a', 'x')]), message('assistant', [call('b', 'Bash', { command: 'sleep 9' })])],
       cursor: 3,
     });
@@ -138,7 +138,7 @@ describe('ChatPanel rows', () => {
   });
 
   test('a plan without an answer waits for approval while the session runs, also once it was looked at', async () => {
-    api.readSessionTail.mockResolvedValue({
+    api.readSessionEnd.mockResolvedValue({
       entries: [message('assistant', [call('p', 'ExitPlanMode', { plan: '# Do it\n\nSteps', planFilePath: '/Users/someone/.claude/plans/do.md' })])],
       cursor: 1,
     });
@@ -156,7 +156,7 @@ describe('ChatPanel rows', () => {
 
   test('a background task notification is one line that opens to its report', async () => {
     const notice = '<task-notification><task-id>a1</task-id><summary>Agent "Pairing" finished</summary><result>**Short answers:** yes</result></task-notification>';
-    api.readSessionTail.mockImplementation(() => Promise.resolve({ entries: [{ ...message('user', [text(notice)]), origin: { kind: 'task-notification' } }], cursor: 1 }));
+    api.readSessionEnd.mockImplementation(() => Promise.resolve({ entries: [{ ...message('user', [text(notice)]), origin: { kind: 'task-notification' } }], cursor: 1 }));
     mount();
     await flush();
     const line = screen.getByRole('button', { name: 'Agent "Pairing" finished' });
@@ -175,7 +175,7 @@ describe('ChatPanel rows', () => {
   });
 
   test('says so when there are no messages', async () => {
-    api.readSessionTail.mockResolvedValue({ entries: [], cursor: 0 });
+    api.readSessionEnd.mockResolvedValue({ entries: [], cursor: 0 });
     mount();
     expect(await screen.findByText('No messages yet.')).toBeInTheDocument();
   });
@@ -185,11 +185,11 @@ describe('ChatPanel rows', () => {
     const { onOpenTerminal } = mount();
     fireEvent.click(screen.getByRole('button', { name: 'Open terminal' }));
     expect(onOpenTerminal).toHaveBeenCalled();
-    expect(api.readSessionTail).not.toHaveBeenCalled();
+    expect(api.readSessionEnd).not.toHaveBeenCalled();
     cleanup();
     mount({ sessionId: null });
     expect(screen.getByText('No session selected')).toBeInTheDocument();
-    expect(api.readSessionTail).not.toHaveBeenCalled();
+    expect(api.readSessionEnd).not.toHaveBeenCalled();
   });
 });
 
@@ -248,15 +248,15 @@ describe('transcript following', () => {
     const view = mount();
     await screen.findByText('Fix the bug in src/app.ts');
     ids.last += 100;
-    api.readSessionTail.mockResolvedValueOnce({ entries: [message('user', [text('Other conversation')])], cursor: 3 });
+    api.readSessionEnd.mockResolvedValueOnce({ entries: [message('user', [text('Other conversation')])], cursor: 3 });
     view.rerender(<ChatPanel sessionId="s2" onOpenTerminal={() => {}} />);
     expect(await screen.findByText('Other conversation')).toBeInTheDocument();
     expect(screen.queryByText('Fix the bug in src/app.ts')).toBeNull();
-    expect(api.readSessionTail).toHaveBeenLastCalledWith('s2', 500);
+    expect(api.readSessionEnd).toHaveBeenLastCalledWith('s2', 500);
   });
 
   test('loads earlier messages above the ones shown', async () => {
-    api.readSessionTail.mockResolvedValue({ entries: [message('user', [text('Newest')])], cursor: 9, earlier: 25, before: 40 });
+    api.readSessionEnd.mockResolvedValue({ entries: [message('user', [text('Newest')])], cursor: 9, earlier: 25, before: 40 });
     api.readSessionBefore.mockResolvedValue({ entries: [message('user', [text('Oldest')])], earlier: 15, before: 20 });
     mount();
     await screen.findByText('Newest');
@@ -354,7 +354,7 @@ describe('generative UI', () => {
   });
 
   test('a call without a result yet shows a placeholder', async () => {
-    api.readSessionTail.mockResolvedValue({ entries: [message('assistant', [call('g', 'mcp__axiboard__show_ui', { title: 'Soon', ui: GEN_UI })])], cursor: 1 });
+    api.readSessionEnd.mockResolvedValue({ entries: [message('assistant', [call('g', 'mcp__axiboard__show_ui', { title: 'Soon', ui: GEN_UI })])], cursor: 1 });
     mount();
     const card = await screen.findByTestId('chat-genui');
     expect(within(card).getByText('Preparing the interface…')).toBeInTheDocument();
@@ -362,7 +362,7 @@ describe('generative UI', () => {
   });
 
   test('an error shows the error and the source, and no view', async () => {
-    api.readSessionTail.mockResolvedValue({
+    api.readSessionEnd.mockResolvedValue({
       entries: [message('assistant', [call('g', 'mcp__axiboard__show_ui', { title: 'Broken', ui: GEN_UI })]), message('user', [result('g', 'Could not parse the UI: unexpected token', true)])],
       cursor: 2,
     });
@@ -374,7 +374,7 @@ describe('generative UI', () => {
   });
 
   test('an axiboard-ui link in a message opens the dialog, bare or as a markdown link', async () => {
-    api.readSessionTail.mockResolvedValue({
+    api.readSessionEnd.mockResolvedValue({
       entries: [message('assistant', [text('See axiboard-ui://zZ9yY8xX7w and [the report](axiboard-ui://aB3dE6gH9j).')])],
       cursor: 1,
     });
@@ -388,7 +388,7 @@ describe('generative UI', () => {
 
 describe('links in a message', () => {
   test('a path in code opens in the editor, an address in the browser', async () => {
-    api.readSessionTail.mockResolvedValue({
+    api.readSessionEnd.mockResolvedValue({
       entries: [message('assistant', [text('Edit `src/app.ts:12` and read [docs](https://example.com/x).')])],
       cursor: 1,
     });
@@ -401,7 +401,7 @@ describe('links in a message', () => {
   });
 
   test('a script in the markdown does not reach the page', async () => {
-    api.readSessionTail.mockResolvedValue({
+    api.readSessionEnd.mockResolvedValue({
       entries: [message('assistant', [text('[x](javascript:alert(1)) <img src=x onerror=alert(1)>')])],
       cursor: 1,
     });

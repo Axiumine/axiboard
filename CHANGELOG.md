@@ -75,6 +75,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A file whose name has characters that Git reads as a pattern, such as `[id].ts`, is put back as it was at a commit by itself: others that the pattern took could go back with it, and a paired device could not ask for it.
+- Going to a running session with the **Chat** open no longer stops the window for seconds: the terminal hidden behind the chat was drawn again, a character at a time.
+- A stopped session, however long, shows its last messages at once: only the end of its conversation is read, and only what is in sight is drawn.
 
 ## [2.2.0] - 2027-01-02
 

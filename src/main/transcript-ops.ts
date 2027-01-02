@@ -12,7 +12,8 @@ import { readOpenQuestion } from './open-question-read';
 import { readPendingCalls } from './pending-calls-read';
 import { lastAssistantMessage } from './session-preview';
 import type { ConversationPart, TranscriptEntry, TranscriptHarness, TranscriptRead } from './transcript-reader';
-import { conversationBefore, conversationTail, isMessageEntry, readFromEnd, readTranscriptEntries, readViewerEntriesSince, startWithin } from './transcript-reader';
+import { ConversationCounts } from './conversation-counts';
+import { conversationBefore, conversationTail, isConversationEntry, isMessageEntry, readFromEnd, readTranscriptEntries, readViewerEntriesSince, startWithin } from './transcript-reader';
 
 /**
  * A cached session, as far as the reads go: its CLI, and what the CLIs read of a
@@ -35,7 +36,9 @@ interface TranscriptRequest {
   count?: number;
   before?: number;
   messages?: number;
-  /** For since, tail and before: the most the answer holds, when it is less than transcript-reader.ts's own. */
+  /** For place: how many entries of the conversation end at `cursor`, and how many of them are messages. */
+  shown?: number;
+  /** For since, tail, end and before: the most the answer holds, when it is less than transcript-reader.ts's own. */
   maxBytes?: number;
   action?: { path: string; callId: string };
   /** For openQuestion: when the session was opened, and the stamp of the file at the last read. */
@@ -70,8 +73,65 @@ async function allEntries(harness: TranscriptHarness, { row }: TranscriptRequest
   return databaseEntries(harness, row) ?? harness.toViewerEntries(await readTranscriptEntries(harness.transcriptPath(row)));
 }
 
+/** The end of a conversation, without where it is in it; `messages`: how many of its entries are messages, for place. */
+interface ConversationEnd {
+  entries: TranscriptEntry[];
+  cursor: number;
+  messages: number;
+}
+
+/** Where the end of a conversation starts, and how many messages come before it. */
+type Place = Pick<ConversationPart, 'before' | 'earlier'>;
+
+const counts = new ConversationCounts();
+
+/** Whether a CLI's transcript is the conversation line by line: a part of the file is then that part of the conversation. */
+const isPlain = (harness: TranscriptHarness): boolean => {
+  const none: unknown[] = [];
+  return typeof harness.readEntriesSince !== 'function' && harness.toViewerEntries(none) === none;
+};
+
+/** The last `count` entries of the conversation, from the end of the file: only as much of it is read as they take, whatever its size. */
+function plainEnd(path: string, count: number, maxBytes?: number): Promise<ConversationEnd> {
+  const cut = (conversation: TranscriptEntry[], cursor: number): ConversationEnd => {
+    const end = conversation.length;
+    const entries = conversation.slice(startWithin(conversation, Math.max(0, end - count), end, maxBytes), end);
+    return { entries, cursor, messages: messagesIn(entries) };
+  };
+  const conversationOf = (entries: unknown[]) => (entries as TranscriptEntry[]).filter(isConversationEntry);
+  const enough = (entries: unknown[], _bytes: number, cursor: number): ConversationEnd | undefined => {
+    const conversation = conversationOf(entries);
+    const { length } = conversation;
+    // As many as asked for, or as many as an answer holds: a few entries with pictures in them can be most of a file.
+    return length >= count || startWithin(conversation, 0, length, maxBytes) > 0 ? cut(conversation, cursor) : undefined;
+  };
+  return readFromEnd(path, enough, (entries, cursor) => cut(conversationOf(entries), cursor), false);
+}
+
+/** Where the `shown` entries that end at `cursor` start: what was counted before is not read again. */
+async function placeOf(path: string, { cursor, shown, messages }: { cursor: number; shown: number; messages: number }): Promise<Place> {
+  const counted = await counts.upTo(path, cursor);
+  return { before: Math.max(0, counted.conversation - shown), earlier: Math.max(0, counted.messages - messages) };
+}
+
+/**
+ * The last `count` entries of the conversation and the cursor, as soon as they are read: where they start is asked for apart
+ * (place), as it takes the whole file the first time. A CLI whose transcript is no conversation line by line says it at once.
+ */
+async function end(harness: TranscriptHarness, request: TranscriptRequest): Promise<(ConversationPart & { cursor: number }) | ConversationEnd> {
+  const { row, count, maxBytes } = request;
+  return isPlain(harness) ? plainEnd(harness.transcriptPath(row), Number(count), maxBytes) : tail(harness, request);
+}
+
+const place = (harness: TranscriptHarness, { row, cursor, shown, messages }: TranscriptRequest): Promise<Place> => placeOf(harness.transcriptPath(row), { cursor: Number(cursor), shown: Number(shown), messages: Number(messages) });
+
 /** The last `count` entries of the conversation, where they start, how many messages come before, and the cursor. */
 async function tail(harness: TranscriptHarness, { row, count, maxBytes }: TranscriptRequest): Promise<ConversationPart & { cursor: number }> {
+  if (isPlain(harness)) {
+    const path = harness.transcriptPath(row);
+    const { entries, cursor, messages } = await plainEnd(path, Number(count), maxBytes);
+    return { entries, ...(await placeOf(path, { cursor, shown: entries.length, messages })), cursor };
+  }
   const read = await readViewerEntriesSince(harness, row, 0);
   return { ...conversationTail(read.entries, Number(count), maxBytes), cursor: read.cursor };
 }
@@ -139,7 +199,7 @@ const openQuestion: Op = (harness, { row, since: opened, stamp }) => readOpenQue
 /** The tool calls with no result yet (pending-calls-read.ts). */
 const pendingCalls: Op = (harness, { row }) => readPendingCalls(harness, row);
 
-const OPS: Record<string, Op> = { entries: allEntries, since, tail, before, lastAssistant, recent, action, contextUsage, openQuestion, pendingCalls };
+const OPS: Record<string, Op> = { entries: allEntries, since, tail, end, place, before, lastAssistant, recent, action, contextUsage, openQuestion, pendingCalls };
 
 /** Does one read, with the CLI of the session's row. */
 function runTranscriptRequest(request: TranscriptRequest, harnessOf: (runtime: string | undefined) => SessionHarness): Promise<unknown> {
@@ -149,4 +209,4 @@ function runTranscriptRequest(request: TranscriptRequest, harnessOf: (runtime: s
 }
 
 export { runTranscriptRequest };
-export type { RecentEntries, SessionHarness, SinceRead, TranscriptRequest, TranscriptRow };
+export type { ConversationEnd, Place, RecentEntries, SessionHarness, SinceRead, TranscriptRequest, TranscriptRow };

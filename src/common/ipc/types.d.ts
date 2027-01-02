@@ -238,6 +238,8 @@ export interface WindowApi
   readSessionJsonl(sessionId?: unknown): Promise<TranscriptReply>;
   getSessionLastMessage(sessionId?: unknown): Promise<{ error?: unknown; text?: string; truncated?: boolean } | null | undefined>;
   readSessionEntries(sessionId?: unknown, cursor?: unknown): Promise<SessionReadAnswer | null | undefined>;
+  readSessionEnd(sessionId?: unknown, count?: unknown): Promise<SessionReadAnswer | null | undefined>;
+  readSessionPlace(sessionId?: unknown, cursor?: unknown, shown?: unknown, messages?: unknown): Promise<SessionReadAnswer | null | undefined>;
   readSessionTail(sessionId?: unknown, count?: unknown): Promise<SessionReadAnswer | null | undefined>;
   getGenUi(id?: unknown): Promise<GenUiRecord | null>;
   readSessionBefore(sessionId?: unknown, before?: unknown, count?: unknown): Promise<SessionReadAnswer | null | undefined>;
@@ -481,8 +483,8 @@ export interface UsageAnswer {
 /** What refresh-stats answers: the statistics read again, or why not, and Claude's usage. */
 export type RefreshStatsAnswer = { stats?: Stats | null; statsError?: string; usage?: Usage } | null | undefined;
 
-/** What read-session-tail, -entries and -before answer: SessionRead, its entries unread here. */
-export type SessionReadAnswer = Omit<SessionRead, 'entries'> & { entries?: unknown[] };
+/** What read-session-tail, -end, -place, -entries and -before answer: SessionRead, its entries unread here. `shown` and `messages`, of an end, are what read-session-place asks back. */
+export type SessionReadAnswer = Omit<SessionRead, 'entries'> & { entries?: unknown[]; shown?: number; messages?: number };
 
 /** The environment files of a folder, and those a new worktree copies unless told otherwise. */
 export interface EnvFilesAnswer {

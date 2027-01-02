@@ -12,7 +12,8 @@ import { FIRST_ENTRIES, lastUserTime, useChatTranscript } from './useChatTranscr
 const hub = chatEventHub();
 const { on, emit } = hub;
 const api = {
-  readSessionTail: vi.fn(),
+  readSessionEnd: vi.fn(),
+  readSessionPlace: vi.fn(),
   readSessionEntries: vi.fn(),
   readSessionBefore: vi.fn(),
   onProjectsChanged: on('projects'),
@@ -42,7 +43,8 @@ const settle = (fn: () => void) =>
 
 beforeEach(() => {
   hub.reset();
-  for (const fn of [api.readSessionTail, api.readSessionEntries, api.readSessionBefore]) fn.mockReset();
+  for (const fn of [api.readSessionEnd, api.readSessionEntries, api.readSessionBefore]) fn.mockReset();
+  api.readSessionPlace.mockReset().mockResolvedValue({});
   Object.assign(window, { api: api });
 });
 afterEach(() => {
@@ -56,19 +58,19 @@ describe('useChatTranscript: reading', () => {
   test('no session: nothing to read and nothing loading', () => {
     const { result } = renderHook(() => useChatTranscript(null));
     expect(result.current).toMatchObject({ items: [], error: '', loading: false, earlier: 0, loadingEarlier: false, loadEarlier: undefined });
-    expect(api.readSessionTail).not.toHaveBeenCalled();
+    expect(api.readSessionEnd).not.toHaveBeenCalled();
     emit('projects', 'sessions');
-    expect(api.readSessionTail).not.toHaveBeenCalled();
+    expect(api.readSessionEnd).not.toHaveBeenCalled();
     expect(result.current.items).toEqual([]);
   });
 
   test('the last entries first, then only what was written since the cursor', async () => {
-    api.readSessionTail.mockResolvedValue({ entries: [entry('hello')], cursor: 40 });
+    api.readSessionEnd.mockResolvedValue({ entries: [entry('hello')], cursor: 40 });
     api.readSessionEntries.mockResolvedValue({ entries: [entry('more')], cursor: 90 });
     const { result } = renderHook(() => useChatTranscript('s1'));
     expect(result.current.loading).toBe(true);
     await waitFor(() => expect(texts(result.current.items)).toEqual(['hello']));
-    expect(api.readSessionTail).toHaveBeenCalledWith('s1', FIRST_ENTRIES);
+    expect(api.readSessionEnd).toHaveBeenCalledWith('s1', FIRST_ENTRIES);
     expect(result.current.loading).toBe(false);
     emit('projects', 'sessions');
     await waitFor(() => expect(texts(result.current.items)).toEqual(['hello', 'more']));
@@ -84,7 +86,7 @@ describe('useChatTranscript: reading', () => {
   });
 
   test('an answer with no cursor keeps the one it had; nothing new leaves the items as they are', async () => {
-    api.readSessionTail.mockResolvedValue({ entries: [entry('hello')], cursor: 10 });
+    api.readSessionEnd.mockResolvedValue({ entries: [entry('hello')], cursor: 10 });
     api.readSessionEntries.mockResolvedValue({ entries: [] });
     const { result } = renderHook(() => useChatTranscript('s1'));
     await waitFor(() => expect(result.current.items).toHaveLength(1));
@@ -98,37 +100,37 @@ describe('useChatTranscript: reading', () => {
   });
 
   test('a first read with an empty answer still ends the loading, and a missing list counts as empty', async () => {
-    api.readSessionTail.mockResolvedValue({});
+    api.readSessionEnd.mockResolvedValue({});
     const { result } = renderHook(() => useChatTranscript('s1'));
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.items).toEqual([]);
   });
 
   test('no answer at all ends the loading; the next event reads again from the start', async () => {
-    api.readSessionTail.mockResolvedValueOnce(null).mockResolvedValue({ entries: [entry('late')], cursor: 5 });
+    api.readSessionEnd.mockResolvedValueOnce(null).mockResolvedValue({ entries: [entry('late')], cursor: 5 });
     const { result } = renderHook(() => useChatTranscript('s1'));
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.items).toEqual([]);
     emit('projects', 'sessions');
     await waitFor(() => expect(texts(result.current.items)).toEqual(['late']));
-    expect(api.readSessionTail).toHaveBeenCalledTimes(2);
+    expect(api.readSessionEnd).toHaveBeenCalledTimes(2);
   });
 
   test('a session with no transcript yet is not an error; any other error shows, and the next good read clears it', async () => {
-    api.readSessionTail.mockResolvedValueOnce({ error: 'Session not found in cache' }).mockResolvedValueOnce({ error: 'Disk full' });
+    api.readSessionEnd.mockResolvedValueOnce({ error: 'Session not found in cache' }).mockResolvedValueOnce({ error: 'Disk full' });
     const { result } = renderHook(() => useChatTranscript('s1'));
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.error).toBe('');
     emit('projects', 'sessions');
     await waitFor(() => expect(result.current.error).toBe('Disk full'));
-    api.readSessionTail.mockResolvedValue({ entries: [entry('back')], cursor: 3 });
+    api.readSessionEnd.mockResolvedValue({ entries: [entry('back')], cursor: 3 });
     emit('projects', 'sessions');
     await waitFor(() => expect(result.current.error).toBe(''));
     expect(texts(result.current.items)).toEqual(['back']);
   });
 
   test('a read that throws shows the message of the error, or the text of what was thrown', async () => {
-    api.readSessionTail.mockRejectedValueOnce(new Error('socket closed')).mockRejectedValueOnce('plain text');
+    api.readSessionEnd.mockRejectedValueOnce(new Error('socket closed')).mockRejectedValueOnce('plain text');
     const { result } = renderHook(() => useChatTranscript('s1'));
     await waitFor(() => expect(result.current.error).toBe('socket closed'));
     expect(result.current.loading).toBe(false);
@@ -136,8 +138,38 @@ describe('useChatTranscript: reading', () => {
     await waitFor(() => expect(result.current.error).toBe('plain text'));
   });
 
+  test('the last messages are there at once; how many come first is said once it is counted', async () => {
+    const counted = deferred<unknown>();
+    api.readSessionEnd.mockResolvedValue({ entries: [entry('now')], cursor: 40, shown: 1, messages: 1 });
+    api.readSessionPlace.mockReturnValue(counted.promise);
+    const { result } = renderHook(() => useChatTranscript('s1'));
+    await waitFor(() => expect(texts(result.current.items)).toEqual(['now']));
+    expect(result.current).toMatchObject({ loading: false, earlier: 0, loadEarlier: undefined });
+    expect(api.readSessionPlace).toHaveBeenCalledWith('s1', 40, 1, 1);
+    await settle(() => counted.resolve({ before: 50, earlier: 4 }));
+    await waitFor(() => expect(result.current.earlier).toBe(4));
+    api.readSessionBefore.mockResolvedValue({ entries: [entry('before')], earlier: 0 });
+    act(() => result.current.loadEarlier?.(2));
+    await waitFor(() => expect(texts(result.current.items)).toEqual(['before', 'now']));
+    expect(api.readSessionBefore).toHaveBeenCalledWith('s1', 50, 2);
+  });
+
+  test('a count that fails says nothing, and one for a session left meanwhile is dropped', async () => {
+    const late = deferred<unknown>();
+    api.readSessionEnd.mockResolvedValue({ entries: [entry('now')], cursor: 40, shown: 1, messages: 1 });
+    api.readSessionPlace.mockRejectedValueOnce(new Error('gone')).mockReturnValueOnce(late.promise);
+    const { result, rerender } = renderHook(({ id }: { id: string }) => useChatTranscript(id), { initialProps: { id: 's1' } });
+    await waitFor(() => expect(api.readSessionPlace).toHaveBeenCalledTimes(1));
+    rerender({ id: 's2' });
+    await waitFor(() => expect(api.readSessionPlace).toHaveBeenCalledTimes(2));
+    rerender({ id: 's3' });
+    await settle(() => late.resolve({ before: 50, earlier: 4 }));
+    await waitFor(() => expect(api.readSessionPlace).toHaveBeenCalledTimes(3));
+    expect(result.current).toMatchObject({ error: '', earlier: 0 });
+  });
+
   test('a transcript rewritten from its start replaces the items, and nothing comes before them', async () => {
-    api.readSessionTail.mockResolvedValue({ entries: [entry('old')], cursor: 10, earlier: 3, before: 7 });
+    api.readSessionEnd.mockResolvedValue({ entries: [entry('old')], cursor: 10, earlier: 3, before: 7 });
     const { result } = renderHook(() => useChatTranscript('s1'));
     await waitFor(() => expect(result.current.earlier).toBe(3));
     api.readSessionEntries.mockResolvedValue({ reset: true, entries: [entry('fresh')], cursor: 4 });
@@ -148,7 +180,7 @@ describe('useChatTranscript: reading', () => {
   });
 
   test('a rewrite with nothing in it empties the chat', async () => {
-    api.readSessionTail.mockResolvedValue({ entries: [entry('old')], cursor: 10 });
+    api.readSessionEnd.mockResolvedValue({ entries: [entry('old')], cursor: 10 });
     const { result } = renderHook(() => useChatTranscript('s1'));
     await waitFor(() => expect(result.current.items).toHaveLength(1));
     api.readSessionEntries.mockResolvedValue({ reset: true });
@@ -158,12 +190,12 @@ describe('useChatTranscript: reading', () => {
 
   test('an event during a read reads once more when it ends', async () => {
     const first = deferred<unknown>();
-    api.readSessionTail.mockReturnValueOnce(first.promise);
+    api.readSessionEnd.mockReturnValueOnce(first.promise);
     api.readSessionEntries.mockResolvedValue({ entries: [entry('next')], cursor: 20 });
     const { result } = renderHook(() => useChatTranscript('s1'));
     emit('projects', 'sessions');
     emit('projects', 'sessions');
-    expect(api.readSessionTail).toHaveBeenCalledTimes(1);
+    expect(api.readSessionEnd).toHaveBeenCalledTimes(1);
     await settle(() => first.resolve({ entries: [entry('first')], cursor: 10 }));
     await waitFor(() => expect(texts(result.current.items)).toEqual(['first', 'next']));
     expect(api.readSessionEntries).toHaveBeenCalledTimes(1);
@@ -172,7 +204,7 @@ describe('useChatTranscript: reading', () => {
   test('a read of a session left meanwhile is dropped, whether it answers or fails', async () => {
     const slow = deferred<unknown>();
     const failing = deferred<unknown>();
-    api.readSessionTail
+    api.readSessionEnd
       .mockReturnValueOnce(slow.promise)
       .mockReturnValueOnce(failing.promise)
       .mockResolvedValue({ entries: [entry('s3')], cursor: 1 });
@@ -187,7 +219,7 @@ describe('useChatTranscript: reading', () => {
   });
 
   test('going to another session starts over: the old items go, the new session is read', async () => {
-    api.readSessionTail.mockResolvedValueOnce({ entries: [entry('one')], cursor: 5 }).mockResolvedValueOnce({ entries: [entry('two')], cursor: 7 });
+    api.readSessionEnd.mockResolvedValueOnce({ entries: [entry('one')], cursor: 5 }).mockResolvedValueOnce({ entries: [entry('two')], cursor: 7 });
     const first: Focus = { id: 's1' };
     const { result, rerender } = renderHook(({ id }: Focus) => useChatTranscript(id), { initialProps: first });
     await waitFor(() => expect(texts(result.current.items)).toEqual(['one']));
@@ -200,7 +232,7 @@ describe('useChatTranscript: reading', () => {
 
 describe('useChatTranscript: earlier messages', () => {
   const start = async () => {
-    api.readSessionTail.mockResolvedValue({ entries: [entry('now')], cursor: 10, earlier: 4, before: 50 });
+    api.readSessionEnd.mockResolvedValue({ entries: [entry('now')], cursor: 10, earlier: 4, before: 50 });
     const hook = renderHook(() => useChatTranscript('s1'));
     await waitFor(() => expect(hook.result.current.loadEarlier).toBeDefined());
     return hook;
@@ -260,7 +292,7 @@ describe('useChatTranscript: earlier messages', () => {
   });
 
   test('the session left while it reads: what comes is dropped', async () => {
-    api.readSessionTail.mockResolvedValueOnce({ entries: [entry('now')], cursor: 10, earlier: 4, before: 50 }).mockResolvedValue({ entries: [entry('other')], cursor: 1 });
+    api.readSessionEnd.mockResolvedValueOnce({ entries: [entry('now')], cursor: 10, earlier: 4, before: 50 }).mockResolvedValue({ entries: [entry('other')], cursor: 1 });
     const { result, rerender } = renderHook(({ id }: { id: string }) => useChatTranscript(id), { initialProps: { id: 's1' } });
     await waitFor(() => expect(result.current.loadEarlier).toBeDefined());
     const pending = deferred<unknown>();
@@ -271,7 +303,7 @@ describe('useChatTranscript: earlier messages', () => {
     await settle(() => pending.resolve({ entries: [entry('stale')], earlier: 0 }));
     expect(texts(result.current.items)).toEqual(['other']);
     const failing = deferred<unknown>();
-    api.readSessionTail.mockResolvedValue({ entries: [entry('s3')], cursor: 1, earlier: 2, before: 9 });
+    api.readSessionEnd.mockResolvedValue({ entries: [entry('s3')], cursor: 1, earlier: 2, before: 9 });
     rerender({ id: 's3' });
     await waitFor(() => expect(result.current.loadEarlier).toBeDefined());
     api.readSessionBefore.mockReturnValue(failing.promise);

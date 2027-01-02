@@ -31,14 +31,30 @@ const TRANSCRIPT = [
 ];
 
 export type Api = Record<
-  'readSessionTail' | 'readSessionEntries' | 'readSessionBefore' | 'onProjectsChanged' | 'onCliBusyState' | 'onTerminalNotification' | 'onProcessExited' | 'onSessionDetected' | 'sendInput' | 'getSetting' | 'onGlobalSettingsChanged' | 'writeClipboard' | 'openExternal' | 'resolveTerminalFiles' | 'getAskedPermission',
+  | 'readSessionEnd'
+  | 'readSessionPlace'
+  | 'readSessionEntries'
+  | 'readSessionBefore'
+  | 'onProjectsChanged'
+  | 'onCliBusyState'
+  | 'onTerminalNotification'
+  | 'onProcessExited'
+  | 'onSessionDetected'
+  | 'sendInput'
+  | 'getSetting'
+  | 'onGlobalSettingsChanged'
+  | 'writeClipboard'
+  | 'openExternal'
+  | 'resolveTerminalFiles'
+  | 'getAskedPermission',
   Mock
 >;
 
 /** A window.api whose first read answers the transcript above. */
 export function fakeApi(on: ReturnType<typeof chatEventHub>['on']): Api {
   return {
-    readSessionTail: vi.fn(() => Promise.resolve({ entries: TRANSCRIPT, cursor: 100 })),
+    readSessionEnd: vi.fn(() => Promise.resolve({ entries: TRANSCRIPT, cursor: 100 })),
+    readSessionPlace: vi.fn(() => Promise.resolve({ before: 0, earlier: 0 })),
     readSessionEntries: vi.fn(() => Promise.resolve({ entries: [], cursor: 100 })),
     readSessionBefore: vi.fn(() => Promise.resolve({ entries: [], earlier: 0 })),
     onProjectsChanged: on('projects'),

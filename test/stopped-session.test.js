@@ -16,7 +16,7 @@ test('a click on a stopped session shows its last messages and starts nothing', 
   const p = page({ tail: { entries: ['m1', 'm2'], before: 0, earlier: 0 } });
   await p.context.selectSession(stopped());
   assert.deepEqual(p.did('open'), []);
-  assert.deepEqual(p.did('tail'), [['tail', 's1', 500]]);
+  assert.deepEqual(p.did('end'), [['end', 's1', 500]]);
   assert.deepEqual(p.shown(), ['m1', 'm2']);
   assert.equal(p.context.jsonlViewer.style.display, 'flex');
   assert.equal(p.byId('stopped-session').hidden, false);
@@ -83,7 +83,7 @@ test('of two clicks, the last one wins even when its answer comes first', async 
     p.did('open').map((call) => call[1]),
     ['s2'],
   );
-  assert.deepEqual(p.did('tail'), []);
+  assert.deepEqual(p.did('end'), []);
 });
 
 test('the button shows at the top of the messages, when there are earlier ones', async () => {

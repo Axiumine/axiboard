@@ -41,7 +41,7 @@
           "args": []
         },
         {
-          "method": "readSessionTail",
+          "method": "readSessionEnd",
           "args": [
             "s1",
             500

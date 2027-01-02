@@ -27,7 +27,7 @@ describe('the earlier-messages button', () => {
   const button = () => byId('load-earlier-btn');
 
   async function shown(earlier = 25) {
-    api.readSessionTail.mockResolvedValue({ entries: [{ id: 'e1' }], before: 5, earlier });
+    api.readSessionEnd.mockResolvedValue({ entries: [{ id: 'e1' }], before: 5, earlier });
     await showStoppedSession(stopped());
   }
 

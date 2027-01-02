@@ -139,7 +139,7 @@
           "args": []
         },
         {
-          "method": "readSessionTail",
+          "method": "readSessionEnd",
           "args": [
             "s3",
             500
@@ -270,7 +270,7 @@
       "overlays": null,
       "calls": [
         {
-          "method": "readSessionTail",
+          "method": "readSessionEnd",
           "args": [
             "s4",
             500

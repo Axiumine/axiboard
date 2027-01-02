@@ -30,7 +30,7 @@ export interface DocumentPanel {
   show: (filePath: string, notice: DocumentNoticeState | null) => Promise<void>;
   link: (url: string) => void;
   /** The editor could not read the file. */
-  unreadable: () => void;
+  unreadable: (why: string) => void;
 }
 
 const DISK_NOTICE: DocumentNoticeState = {
@@ -78,7 +78,7 @@ export class ViewerDocument implements LiveDocument {
       link: (url) => this.panel.link(url),
       saveKey: () => void this.save(),
       // What the engine said of it is not for the user.
-      error: () => this.panel.unreadable(),
+      error: (reason) => this.panel.unreadable(reason),
     });
     this.load();
   }

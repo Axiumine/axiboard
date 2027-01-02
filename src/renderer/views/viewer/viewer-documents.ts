@@ -45,9 +45,9 @@ function panelOf(panel: ViewerPanel): DocumentPanel {
     read: () => readDocument(panel),
     show: (filePath, notice) => showOther(panel, filePath, notice),
     link: follow,
-    unreadable: () => {
+    unreadable: (why) => {
       closeDocument(panel);
-      panel._documentWhy = 'damaged';
+      panel._documentWhy = why;
       if (panel.toolbar.saveBtn) setToolbarButton(panel.toolbar, 'saveBtn', { hidden: true });
       panel._renderPreview();
     },
@@ -76,8 +76,9 @@ function emptyPreview(panel: ViewerPanel, key: number, why: string | undefined):
 /** Whether the file is shown by an editor of documents, or by what stands in its place. */
 export function openDocument(panel: ViewerPanel, filePath: string, preview: ViewerOpenPreview): boolean {
   const type = panel.previewType;
-  const empty = !!preview.unreadable || type === 'docx' || type === 'xlsx';
-  if (!empty && type !== 'pdf') return false;
+  const empty = !!preview.unreadable || type === 'xlsx';
+  // A deck is still drawn by its own page (viewer-panel.ts).
+  if (!empty && !EDITORS[type]) return false;
   panel.previewMode = true;
   if (empty) panel._documentWhy = preview.unreadable ?? '';
   else panel._document = new ViewerDocument(panelOf(panel), filePath, { bytes: decodeBase64(preview.base64 ?? ''), version: preview.version });

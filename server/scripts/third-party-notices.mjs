@@ -18,12 +18,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const require = createRequire(import.meta.url);
 const Desktop = require('../../scripts/third-party-notices.js');
 const extra = require('../../scripts/third-party-extra.js');
-// What is compiled into the desktop's PDF engine, which the server does not carry.
-const PDF_ENGINE = new Set(
-  require('../../scripts/pdfium-licenses.js')
-    .components()
-    .map((component) => component.name),
-);
+// What is compiled into the desktop's editors of documents, which the server does not carry.
+const EDITORS_OF_DOCUMENTS = /^Compiled into the (?:PDF engine|Word editor)/;
 
 const SERVER = join(dirname(fileURLToPath(import.meta.url)), '..');
 /** What the server does not load: the stand-in takes the place of Electron, and our own modules have our licence. */
@@ -142,7 +138,7 @@ export function shippedPrograms() {
 
 /** Every component the server ships, with its licence: stops on one that is not accepted or has no text. */
 export function components({ server = SERVER, root = resolve(server, '..'), metafiles = [] } = {}) {
-  const rules = { choices: extra.choices, texts: extra.texts, copied: extra.copied.filter((work) => !PDF_ENGINE.has(work.name)), exceptions: EXCEPTIONS };
+  const rules = { choices: extra.choices, texts: extra.texts, copied: extra.copied.filter((work) => !EDITORS_OF_DOCUMENTS.test(work.note ?? '')), exceptions: EXCEPTIONS };
   const described = Desktop.describePackages({ appDir: server, places: places(metafiles, { server, root }), extra: rules });
   return described.map((component) => (component.name in EXCEPTIONS ? offerSource(component, server) : component));
 }

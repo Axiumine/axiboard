@@ -17,7 +17,7 @@ export interface DocumentHostEvents {
   newFile: (name: string, bytes: Uint8Array) => void;
   link: (url: string) => void;
   saveKey: () => void;
-  error: (message: string) => void;
+  error: (reason: string, message: string) => void;
 }
 
 /** What opens the page: the file as read, and whether it already holds changes that are not saved. */
@@ -108,6 +108,6 @@ export class DocumentHost {
     else if (message.type === 'doc:new-file') events.newFile(message.name, new Uint8Array(message.bytes));
     else if (message.type === 'doc:link') events.link(message.url);
     else if (message.type === 'doc:save-key') events.saveKey();
-    else if (message.type === 'doc:error') events.error(message.message);
+    else if (message.type === 'doc:error') events.error(message.reason, message.message);
   }
 }

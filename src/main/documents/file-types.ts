@@ -25,7 +25,7 @@ const TYPES: ReadonlyMap<string, DocumentType> = new Map(Object.entries(KINDS).f
 export const DOCUMENT_EXTENSIONS: readonly string[] = [...TYPES.keys()];
 
 /** The page of out/renderer that draws a kind; a kind with none is not drawn yet. */
-export const DOCUMENT_PAGES: Readonly<Record<string, string>> = { pdf: 'document-pdf.html', pptx: 'pptx-preview.html' };
+export const DOCUMENT_PAGES: Readonly<Record<string, string>> = { pdf: 'document-pdf.html', docx: 'document-word.html', pptx: 'pptx-preview.html' };
 
 export const documentType = (extension: string): DocumentType | undefined => TYPES.get(extension);
 

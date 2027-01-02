@@ -15,6 +15,7 @@
         "src/renderer/genui/device-page.tsx",
         "src/renderer/pptx-preview/pptx-preview.ts",
         "src/renderer/documents/pdf/main.tsx",
+        "src/renderer/documents/docx/main.tsx",
         "src/common/project-icon.ts",
         "agent-guard.js",
         "btw-hook.js",

@@ -40,7 +40,7 @@ const OUT_DIR = path.join(APP_DIR, 'out/renderer');
 const META_FILE = path.join(APP_DIR, 'build/licenses/meta/renderer.json');
 
 /** The windows' pages: src/renderer/<page>.html. */
-export const PAGES = ['index', 'file-window', 'commands', 'prompt-improver', 'stats', 'task-manager', 'notifications', 'web-window', 'annotations', 'listening', 'voice', 'screen-control', 'pptx-preview', 'document-pdf', 'project-icon'] as const;
+export const PAGES = ['index', 'file-window', 'commands', 'prompt-improver', 'stats', 'task-manager', 'notifications', 'web-window', 'annotations', 'listening', 'voice', 'screen-control', 'pptx-preview', 'document-pdf', 'document-word', 'project-icon'] as const;
 
 /** The copy's own text: the CSS links into node_modules as for a file one folder below the app folder (`../node_modules/`); out/renderer is two folders below it. */
 export function relink(text: string): string {

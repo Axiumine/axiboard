@@ -139,7 +139,6 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'read-session-jsonl': MESSAGES,
   'session-context': SHARED,
   'session-quiet': SHARED,
-  'session-awaiting': SHARED,
   'plan-handoff': HANDOFF,
   'write-handoff': HANDOFF,
   'set-setting': STORE,

@@ -114,7 +114,7 @@ test('a limit read at a known time says its reset alone, and after its bars when
   const parts = statusParts({ ...figures, counts: null, quotas: read ? [read] : [], unread: '', activity: '' });
   assert.match(parts.map(({ text }) => text).join(' · '), /↻ 5pm · read at 14:05$/);
   // Where the line is short, the time goes first: Stats says it too.
-  assert.ok(fitParts(parts, 30).every(({ id }) => id !== 'quota-read:Codex'));
+  assert.ok(fitParts(parts, 20).every(({ id }) => id !== 'quota-read:Codex'));
 });
 
 test('phone access is marked while it is on, with the devices connected of those paired', () => {

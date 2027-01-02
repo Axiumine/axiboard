@@ -47,7 +47,7 @@ test('a squad opens to its members, their parts and what is wrong with it', asyn
 });
 
 test('w shares a squad of the user’s in a repository; one of Axiboard’s, unchanged, has no share', async () => {
-  const own = await list({ 'get-agent-squads': squads([squad({ origin: 'user' })]) });
+  const own = await list({ 'get-agent-squads': squads([squad({ origin: 'own' })]) });
   await own.screen.press('w');
   assert.deepEqual(own.screen.place(), { viewId: 'agents.share', target: { focusOn: { what: 'squad', id: 'interface-squad', name: 'Interface squad' } } });
   const usual = await list();

@@ -20,6 +20,7 @@ import { assertInOrder } from '../../support/in-order';
 import { renderView } from '../../support/render-view';
 import { fakeDialogs, PROJECT, TREE } from '../fixtures';
 import { answer, titleOfDialog, viewOf } from '../screen';
+import { present } from '../../../../src/common/present';
 import { SCHEDULE } from './fixtures';
 
 const PULLS = { commits: false, checks: false, pulls: true, command: null };
@@ -58,7 +59,7 @@ test('the switch shows only where nothing would be asked, on only for what was a
   assert.deepEqual(bypassFields(undefined, values, { needed: null, start: SILENT }), []);
   assert.deepEqual(bypassFields(undefined, values, { needed: NEEDED, start: null }), []);
   assert.deepEqual(bypassFields(undefined, values, { needed: NEEDED, start: ASKING }), []);
-  const [field] = bypassFields(undefined, values, { needed: NEEDED, start: SILENT });
+  const field = present(bypassFields(undefined, values, { needed: NEEDED, start: SILENT })[0], 'the switch');
   assert.equal(field.label, 'Let it start by itself in Bypass');
   assert.match(field.help ?? '', /Run now always works\.$/);
   assert.equal(field.value, false);

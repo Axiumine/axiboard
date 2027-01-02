@@ -217,6 +217,10 @@ test('a click stands on a line, a second one comments it, the right button asks,
   const last = await at('+ twelve');
   await pane.run(() => pane.setup.mockMouse.click(last.x, last.y, 0, { modifiers: { shift: true } }));
   assertInOrder(marked(await pane.frame()), '+ eleven', '+ twelve');
+  // With Shift on the header of a hunk, which is no line, it is a click like another.
+  const header = await at('@@ -10');
+  await pane.run(() => pane.setup.mockMouse.click(header.x, header.y, 0, { modifiers: { shift: true } }));
+  assert.match(await pane.frame(), /› +@@ -10/);
   await pane.run(() => pane.setup.mockMouse.scroll(last.x, last.y, 'up'));
   await pane.run(() => pane.setup.mockMouse.scroll(last.x, last.y, 'left'));
 });

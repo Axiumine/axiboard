@@ -30,7 +30,7 @@ interface Opened extends Rendered {
 async function open(content: string, { path = 'a.txt', vim = false }: { path?: string; vim?: boolean } = {}): Promise<Opened> {
   const link = createFakeLink(
     { 'read-project-file': { ok: true, previewType: 'text', content, version: V1 }, 'save-project-file': { ok: true, version: V2 }, 'get-global-settings': { values: { editorPrefs: { vim } } }, 'set-global-settings': { ok: true } },
-    { computer: { 'watch-file': { ok: true }, 'unwatch-file': { ok: true }, 'get-file-change-base': { base: null } } },
+    { computer: { 'watch-file': { ok: true }, 'unwatch-file': { ok: true }, 'get-file-change-base': { base: null }, 'save-file-for-panel': { ok: true, version: V2 } } },
   );
   const screen = await renderView(viewOf(VIEWS, 'files.editor'), { projectId: 'p1', folder: '/w', focusOn: { path } }, link, { width: 140, height: 40 });
   shown.add(screen);
@@ -165,7 +165,9 @@ test('the indentation, the line endings and wrap are chosen and shown', async ()
   await screen.menu('indentation', null);
   await screen.menu('line-endings', '\r\n');
   assert.match(await screen.frame(), /● Not saved[\s\S]*CRLF/);
-  assert.equal(await screen.saved(), 'a\r\n\tb');
+  // A kind the user picked is said in the save, which goes as the window saves.
+  await screen.press('ctrl+s');
+  assert.deepEqual(screen.link.callsOf('save-file-for-panel').at(-1), ['/w/a.txt', 'a\r\n\tb', { expectedVersion: V2, eolChosen: true }]);
   await screen.menu('line-endings', null);
   await screen.press('alt+v');
   assert.match(await screen.frame(), /Markdown {2}Wrap/);

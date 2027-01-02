@@ -43,6 +43,7 @@ export const SHEETS = [
   'session-map.css',
   'pptx-preview.css',
   'document-pdf.css',
+  'document-word.css',
   'voice.css',
   'voice-board.css',
   'chat.css',

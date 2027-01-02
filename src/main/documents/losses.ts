@@ -4,6 +4,7 @@
 // the user's changes do not explain is a loss; each format says what its parts are and what explains them. Any doubt is a
 // loss: then only a copy is written, never over the original.
 import type { DocumentChange } from '../../../shared/src/document-protocol';
+import { docxLosses } from './docx-losses';
 import { pdfLosses } from './pdf-losses';
 
 export interface LossContext {
@@ -15,7 +16,7 @@ export interface LossContext {
 export type LossCheck = (before: Uint8Array, after: Uint8Array, context: LossContext) => Promise<string[]>;
 
 // By the file's extension. An editor of another format adds its line here.
-const CHECKS: Readonly<Record<string, LossCheck>> = { '.pdf': pdfLosses };
+const CHECKS: Readonly<Record<string, LossCheck>> = { '.pdf': pdfLosses, '.docx': docxLosses, '.docm': docxLosses, '.dotx': docxLosses };
 
 export async function lossesOf(extension: string, before: Uint8Array, after: Uint8Array, context: LossContext): Promise<string[]> {
   const check = CHECKS[extension.toLowerCase()];

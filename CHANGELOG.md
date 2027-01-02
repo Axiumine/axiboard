@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Word documents open with an editor in Axiboard, their comments and tracked changes in sight: styles, bold, italic, underline, lists, alignment, links, tables, comments and replies. A document that tracks its changes is changed with tracking. New File with a .docx name makes a Word document.
 - PDF files open with an editor in Axiboard: highlight, text, drawing, comments with replies, forms, and pages rotated, moved, removed, taken out or added. The original is kept the first time a file is written over, and what would lose something is saved as a copy.
 - Word, Excel, PowerPoint and PDF files open in Axiboard from more places (chat, transcript, IDE, Git, Activity), and Axiboard is offered for them in "Open with" without becoming the default.
 

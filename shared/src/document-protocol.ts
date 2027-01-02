@@ -15,10 +15,15 @@ interface DocumentToolbarItem {
   /** Present for a button that stays down while its tool is on. */
   pressed?: boolean;
   disabled?: boolean;
+  /** A list to choose from instead of a button, and what is chosen in it. Its command is `id:value`. */
+  options?: { value: string; label: string }[];
+  value?: string;
 }
 
 /** What the user did to a document, as the check of losses takes it: the words are the format's own. */
-type DocumentChange = 'annotations' | 'form' | 'pages' | 'content';
+// `content` is the text of a document; `comments`, `review` (a change accepted or rejected) and `links` say what of it the
+// user may have taken away.
+type DocumentChange = 'annotations' | 'form' | 'pages' | 'content' | 'comments' | 'review' | 'links';
 
 type DocumentHostMessage =
   | { type: 'doc:open'; name: string; bytes: ArrayBuffer; lang: string; author: string; password?: string; changed?: boolean }

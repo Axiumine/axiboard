@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- An HTML file opened in Axiboard Mobile or Axiboard Remote is the whole page: with the styles, pictures, fonts, scripts and data beside it in the project, and its links go to the other pages, with Back and Forward. A link to a site opens in the browser. The button over it shows the code, as for Markdown.
+
 ### Fixed
 
 - Going to a running session with the **Chat** open no longer stops the window for seconds: the terminal hidden behind the chat was drawn again, a character at a time.

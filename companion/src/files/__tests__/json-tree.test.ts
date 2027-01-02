@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, it } from '@jest/globals';
 
-import { isolatedPage } from '../html-preview';
 import { jsonRows, readJson } from '../json-tree';
 
 const rows = (text: string, open: string[] = [''], comments = false) => {
@@ -30,15 +29,5 @@ describe('a JSON file as a tree', () => {
     expect(readJson(' \n')).toEqual({ ok: false, message: 'The file is empty', line: 1 });
     expect(readJson('['.repeat(600) + ']'.repeat(600))).toMatchObject({ ok: false });
     expect(readJson('\uFEFF{}')).toMatchObject({ ok: true });
-  });
-});
-
-describe('an HTML file as a page', () => {
-  it('has its limits before anything of its own, and its document type once', () => {
-    const page = isolatedPage('\uFEFF<!doctype html>\n<html><head><script>x()</script></head></html>');
-    expect(page.match(/<!doctype/gi)).toHaveLength(1);
-    expect(page.indexOf('Content-Security-Policy')).toBeLessThan(page.indexOf('<script>'));
-    expect(page).toContain("connect-src 'none'");
-    expect(page).not.toContain('http:');
   });
 });

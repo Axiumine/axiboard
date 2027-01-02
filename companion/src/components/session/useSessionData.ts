@@ -9,6 +9,7 @@ import { useSeconds } from '@/components/session/useSeconds';
 import type { SessionView } from '@/projects/tabs';
 import { useMinute } from '@/projects/queries';
 import { moveLine } from '@/sessions/drafts';
+import { useSessionLaunch } from '@/sessions/launch-again';
 import { elapsedLabel, sessionState, type Session } from '@/sessions/model';
 import { typeIn } from '@/sessions/type-in';
 import { onDesktopEvent, request, useConnection } from '@/store/connection';
@@ -82,6 +83,8 @@ export function useSessionData(id: string, onIdChange?: (next: string) => void) 
   const waiting = Object.values(diffs).filter((d) => d.sessionId === sessionId);
   // Not in the list and with nothing saved: the computer refuses to resume or fork it.
   const unsaved = !session && transcript.missing;
+  // Its program ended before it wrote anything: the computer may have what it was started with.
+  const startable = !!useSessionLaunch(sessionId, unsaved && !running);
 
   useEffect(
     () =>
@@ -121,7 +124,7 @@ export function useSessionData(id: string, onIdChange?: (next: string) => void) 
     [sessionId, refreshLive],
   );
 
-  return { sessionId, session, gone, unsaved, isTerminal, state, running, track, transcript, working, awaiting, waiting, send, launch, starting };
+  return { sessionId, session, gone, unsaved, startable, isTerminal, state, running, track, transcript, working, awaiting, waiting, send, launch, starting };
 }
 
 export type SessionData = ReturnType<typeof useSessionData>;

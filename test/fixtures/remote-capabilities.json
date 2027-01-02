@@ -1145,6 +1145,10 @@
   "params": 1,
   "kind": "channel"
  },
+ "get-session-launch": {
+  "params": 1,
+  "kind": "run"
+ },
  "get-session-map": {
   "params": 2,
   "kind": "channel"
@@ -1701,6 +1705,10 @@
  "resolve-schedule-launch": {
   "params": 1,
   "kind": "channel"
+ },
+ "restart-session": {
+  "params": 1,
+  "kind": "run"
  },
  "restart-task": {
   "params": 3,

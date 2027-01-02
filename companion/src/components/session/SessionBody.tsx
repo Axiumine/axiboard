@@ -43,7 +43,9 @@ export function DiffBanner({ data }: { data: SessionData }) {
 
 /** Resume, options, fork: what a session that is not running offers. */
 export function NotRunning({ data, onResume, onFork }: { data: SessionData; onResume: () => void; onFork: () => void }) {
-  return <NotRunningCard terminal={data.isTerminal} unsaved={data.unsaved} starting={data.starting} forkable={!data.session || canFork(data.session)} onResume={onResume} onOptions={() => router.push({ pathname: '/new', params: { mode: 'resume', sessionId: data.sessionId } })} onFork={onFork} />;
+  return (
+    <NotRunningCard terminal={data.isTerminal} unsaved={data.unsaved} startable={data.startable} starting={data.starting} forkable={!data.session || canFork(data.session)} onResume={onResume} onOptions={() => router.push({ pathname: '/new', params: { mode: 'resume', sessionId: data.sessionId } })} onFork={onFork} />
+  );
 }
 
 /** What writes to the session: its composer, or the card to resume it when it is not running. */

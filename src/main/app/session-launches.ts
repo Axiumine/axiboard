@@ -25,6 +25,12 @@ interface Kept {
   engine: LaunchEngine | null;
 }
 
+/** What it takes to start a session again from a paired device: its folder, and the options it started with. */
+export interface LaunchAgain {
+  projectPath: string;
+  options: Options | null;
+}
+
 /** What a window is given: the options of the start that spawned the session (null when it was given none). */
 export interface SessionLaunch {
   options: Options | null;
@@ -45,10 +51,13 @@ function engineKept(before: Kept | undefined, started: LaunchEngine | null): Lau
 
 class SessionLaunches {
   readonly #kept = new Map<string, Kept>();
+  /** Where each one started, for a paired device, which has no row of it: in memory alone, as no such session is left after a restart of the app. */
+  readonly #folders = new Map<string, string>();
   #store: LaunchStore | null = null;
 
   /** A launch is no longer asked for: it goes, here and in the database. */
   #drop(sessionId: string): void {
+    this.#folders.delete(sessionId);
     if (this.#kept.delete(sessionId)) this.#store?.remove(sessionId);
   }
 
@@ -105,6 +114,18 @@ class SessionLaunches {
       return null;
     }
     return { options: this.#kept.get(sessionId)?.options ?? null };
+  }
+
+  /** The folder a session kept here was started in. */
+  startedIn(sessionId: string, projectPath: string): void {
+    if (this.#kept.has(sessionId)) this.#folders.set(sessionId, projectPath);
+  }
+
+  /** What a paired device starts a session again with, whole; null when `of` has none, or its folder is not known. */
+  again(sessionId: unknown, cached: (sessionId: string) => unknown): LaunchAgain | null {
+    const launch = this.of(sessionId, cached);
+    const projectPath = this.#folders.get(String(sessionId));
+    return launch && projectPath !== undefined ? { projectPath, options: startedOptions(launch.options) } : null;
   }
 
   /**

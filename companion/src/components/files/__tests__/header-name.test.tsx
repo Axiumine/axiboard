@@ -14,6 +14,7 @@ import { FileView } from '../FileView';
 let mockLayout = 'compact';
 let mockOptions: { title?: string; headerTitle?: () => ReactNode } = {};
 jest.mock('expo-router', () => ({
+  usePreventRemove: () => {},
   Stack: {
     Screen: ({ options }: { options: typeof mockOptions }) => {
       mockOptions = options;
@@ -44,7 +45,10 @@ jest.mock('@/files/file-source', () => ({
   sourcePlace: () => ({ root: '', path: 'README.md' }),
   readSource: async () => ({ ok: true, previewType: 'text', content: '', version: '1' }),
 }));
-jest.mock('@/store/connection', () => ({ useConnection: () => true, useCapability: () => false }));
+// The unsaved text has a test of its own (unsaved-text.test.tsx): nothing was left of the file here.
+jest.mock('@/files/drafts/link', () => ({ draftLink: () => null }));
+jest.mock('@/files/drafts/device-copy', () => ({ readCopy: () => null, writeCopy: async () => true, dropCopy: () => {} }));
+jest.mock('@/store/connection', () => ({ useConnection: () => true, useCapability: () => false, onDesktopEvent: () => () => {} }));
 
 const mounted: ReturnType<typeof createRoot>[] = [];
 async function draw(element: ReactElement) {

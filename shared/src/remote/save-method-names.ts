@@ -10,6 +10,7 @@ const SAVE_METHODS = [
   'save-agent-squad',
   'save-agent-trial',
   'save-factory-settings',
+  'save-file-draft',
   'save-installer',
   'save-listed-file',
   'save-overview-layout',

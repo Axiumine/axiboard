@@ -30,6 +30,8 @@ type RemoteEvents = {
   'external-apps-changed': [];
   /** A project's factory changed: its id. Read its state again. */
   'factory-changed': [projectId: string];
+  /** A file's unsaved text was kept (`dirty`) or dropped (`clean`), on the computer or by another device: its id of get-file-draft. */
+  'file-draft-changed': [id: string, state: 'dirty' | 'clean'];
   'git-graph-action-progress': unknown[];
   'git-graph-repo-changed': unknown[];
   'global-settings-changed': unknown[];
@@ -122,6 +124,7 @@ const REMOTE_EVENTS = [
   'database-changed',
   'external-apps-changed',
   'factory-changed',
+  'file-draft-changed',
   'git-graph-action-progress',
   'git-graph-repo-changed',
   'global-settings-changed',

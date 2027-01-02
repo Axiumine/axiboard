@@ -92,7 +92,7 @@ interface Leaving {
 }
 
 /** Restarts into a new version when the engine asks: the screen is given back and the engine stops first. */
-function followRestarts(engine: Engine, hosts: AppHosts, { proc, env, lifecycle }: Leaving): (() => void) | undefined {
+function followRestarts(engine: Engine, hosts: AppHosts, { proc, env, lifecycle }: Pick<Leaving, 'proc' | 'env' | 'lifecycle'>): (() => void) | undefined {
   return engine.onRestart?.((asked) => {
     void askedToRestart(asked, hosts).then((restart) => {
       if (!restart) return;

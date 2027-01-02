@@ -132,6 +132,8 @@ type WorktreeResult =
       project: ReturnType<typeof loadProjectNode>;
       folder: { path: string; mode: string; sourcePath: string; branch: string };
       copiedEnv: string[];
+      /** What a `post-checkout` hook that failed said: the worktree is made all the same. */
+      warning?: string;
       error?: never;
     };
 

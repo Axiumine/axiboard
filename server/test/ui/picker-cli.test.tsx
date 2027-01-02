@@ -69,7 +69,7 @@ test('what the chosen row says and has no room for stands whole under the list',
     { id: 'detach', title: 'Detach', detail: said },
     { id: 'files', title: 'Show in Files', detail: 'Here' },
   ];
-  const screen = await renderInShell(<Picker title="lib" choicesFor={() => choices} answer={() => undefined} />, createHosts(createFakeLink(CHECK), 'x.y', {}), { width: 80, height: 24 });
+  const screen = await renderInShell(<Picker title="lib" choicesFor={(query) => (query ? [] : choices)} answer={() => undefined} />, createHosts(createFakeLink(CHECK), 'x.y', {}), { width: 80, height: 24 });
   const words = (frame: string): string => frame.replaceAll(/[│\s]+/g, ' ');
   assert.ok(words(await screen.frame()).includes(said), await screen.frame());
   await screen.press('down');

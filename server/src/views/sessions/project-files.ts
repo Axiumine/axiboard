@@ -23,10 +23,12 @@ export function pictureProblem(path: string): string {
   return PICTURE.test(path) ? '' : 'Choose a PNG, JPEG, GIF or WebP image.';
 }
 
+/** What reading answers of a path with no file at its end. */
+const NOT_THERE = new Set<string | undefined>(['ENOENT', 'ENOTDIR']);
+
 /** Why a path given for a picture cannot be read, in words. */
 function unread(error: unknown): never {
-  const missing = ['ENOENT', 'ENOTDIR'].includes(codeOf(error) ?? '');
-  throw new Error(missing ? 'There is no file there' : 'The file cannot be read', { cause: error });
+  throw new Error(NOT_THERE.has(codeOf(error)) ? 'There is no file there' : 'The file cannot be read', { cause: error });
 }
 
 /** The picture of a file as the project's icon, kept as it is. */

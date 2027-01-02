@@ -5,15 +5,16 @@ import { Image } from 'expo-image';
 import { Fragment, memo, useState, type ComponentProps, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { AgentMark } from '@/components/agents/AgentBadge';
 import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
 import { ReorderHandle } from '@/components/reorder/Reorder';
 import { LeaveOutButton } from '@/components/SearchStopBar';
-import { LaunchChip, RamText, StarButton, STATE_COLORS, StopButton } from '@/components/SessionRow';
+import { SessionFacts, STATE_COLORS, STATE_WORDS } from '@/components/SessionFacts';
+import { SessionMarks } from '@/components/session-extras/SessionMarks';
+import { figuresOf, RamText, StarButton, StopButton } from '@/components/SessionRow';
 import { markTint, projectInitials, trackTint, type DrawerGroup } from '@/projects/drawer';
 import type { Project, RowStat } from '@/projects/model';
 import { useProjectIcon } from '@/projects/queries';
-import { cliLabel, relativeTime, sessionTitle, shortProjectPath, type RowState, type Session } from '@/sessions/model';
+import { sessionTitle, shortProjectPath, type RowState, type Session } from '@/sessions/model';
 import { chrome, rowColors as colors, spacing } from '@/theme';
 import { contextText } from '@axiboard/shared/context-usage-text';
 
@@ -256,14 +257,12 @@ export function FolderHead({ projectPath, count, open, top, onPress, onPlus }: {
   );
 }
 
-const STATE_WORDS: Partial<Record<RowState, string>> = { attention: 'waiting for you', busy: 'working', subagent: 'a subagent is working', unread: 'unread', running: 'running' };
-
 /**
  * A session of a project, as the desktop's rows of a project (drawer, track
- * card): its title, Stop for a terminal that runs, and star, over one line with its state dot (when it runs
- * or waits), its track, the CLI, when it last moved, how many messages, who
- * started it, and at its right what it uses. In a drawer (DrawerSessionRow)
- * and in the project's Overview alike.
+ * card): its title, Stop for a terminal that runs, and star; what it is doing, its track, its agent and who
+ * started it; the CLI, when it last moved, how many messages, its marks, and at
+ * its right what it uses. In a drawer (DrawerSessionRow) and in the project's
+ * Overview alike.
  */
 export const ProjectSessionRow = memo(function ProjectSessionRow({
   session,
@@ -276,7 +275,7 @@ export const ProjectSessionRow = memo(function ProjectSessionRow({
   onPress,
   onLongPress,
   handle,
-  launch,
+  launches,
 }: {
   session: Session;
   project: Project | null;
@@ -291,15 +290,13 @@ export const ProjectSessionRow = memo(function ProjectSessionRow({
   onLongPress: (session: Session) => void;
   /** The drag handle of a pinned one, inside a ReorderItem. */
   handle?: boolean;
-  /** Who started it, when another session did (launches.ts launchLabel). */
-  launch?: string | null;
+  /** The launch index (launches.ts): who started it, and how many it started. */
+  launches?: ReadonlyMap<string, Session>;
 }) {
   const track = project && session.trackId ? (project.tracks.find((t) => t.id === session.trackId) ?? null) : null;
-  const tint = project ? trackTint(project, track) : null;
-  const when = relativeTime(session.modified || session.created);
-  const words = [STATE_WORDS[state], showTrack && project ? (track?.name ?? 'General') : null, cliLabel(session), when, session.messageCount ? `${session.messageCount} msgs` : null, session.agentName ? `agent ${session.agentName}` : null];
-  const lit = state !== 'idle';
+  const tag = showTrack && project ? { name: track?.name ?? 'General', ...trackTint(project, track) } : null;
   const context = useContextUsage(session.sessionId);
+  const words = [STATE_WORDS[state], tag?.name, session.agentName ? `agent ${session.agentName}` : null, ...figuresOf(session), context ? contextText(context) : null, session.starred ? 'pinned' : null];
   return (
     <Pressable
       onPress={() => onPress(session)}
@@ -307,7 +304,7 @@ export const ProjectSessionRow = memo(function ProjectSessionRow({
       style={({ pressed }) => [styles.session, archived && styles.dim, here && styles.here, pressed && styles.pressed]}
       accessibilityRole="button"
       accessibilityState={{ selected: !!here }}
-      accessibilityLabel={`${sessionTitle(session)}, ${[...words, context ? contextText(context) : null, session.starred ? 'pinned' : null].filter(Boolean).join(', ')}`}
+      accessibilityLabel={`${sessionTitle(session)}, ${words.filter(Boolean).join(', ')}`}
     >
       <View style={styles.sessionText}>
         <View style={styles.sessionLine}>
@@ -317,20 +314,13 @@ export const ProjectSessionRow = memo(function ProjectSessionRow({
           <StopButton session={session} />
           <StarButton session={session} />
         </View>
+        <SessionFacts session={session} state={state} track={tag} launches={launches} />
         <View style={styles.sessionMeta}>
-          {lit ? <View style={[styles.smallDot, { backgroundColor: STATE_COLORS[state] }]} /> : null}
-          {showTrack && tint ? (
-            <Text style={[styles.tag, { color: tint.fg, backgroundColor: tint.bg }]} numberOfLines={1}>
-              {track?.name ?? 'General'}
-            </Text>
-          ) : null}
-          <Text style={[styles.sessionMetaText, (state === 'attention' || state === 'unread') && { color: STATE_COLORS[state] }]} numberOfLines={1}>
-            {[lit ? STATE_WORDS[state] : null, cliLabel(session), when].filter(Boolean).join(' · ')}
-            {session.messageCount ? ` · ${session.messageCount} msgs` : ''}
+          <Text style={styles.sessionMetaText} numberOfLines={1}>
+            {figuresOf(session).join(' · ')}
           </Text>
           <ContextMeter usage={context} />
-          <AgentMark agentId={session.agentId} name={session.agentName} />
-          <LaunchChip label={launch} />
+          <SessionMarks sessionId={session.sessionId} />
           <View style={styles.flex} />
           <RamText bytes={ram} />
         </View>

@@ -8,7 +8,8 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { HelpersEnv } from './env';
 import type { HoverPreview } from './hover-preview';
 import type { SessionLaunches } from './session-launches';
-import { bumpSessionRowStatus, createSessionRowViews, isReactOwned, keepStarColor } from './session-row';
+import { bumpSessionRowStatus } from '../../state/session-status';
+import { createSessionRowViews, isReactOwned, keepStarColor } from './session-row';
 import { setSessionContext } from '../../state/session-context';
 import type { RowHelpers } from './session-row';
 import type { PProject, PSession } from './types';
@@ -50,7 +51,7 @@ function setup(envExtra: Record<string, unknown> = {}) {
   // A page without something has it undefined: a test overrides it by name.
   const env = Object.assign(base, envExtra);
   const helpers = {
-    sessionState: vi.fn<RowHelpers['sessionState']>(() => 'idle'),
+    sessionActivity: vi.fn<RowHelpers['sessionActivity']>(() => ''),
     trackTagHtml: vi.fn<RowHelpers['trackTagHtml']>(() => '<span class="track-tag">Track</span>'),
     cliLabel: vi.fn(() => 'Claude'),
     cliIcon: vi.fn(() => '<svg data-cli="x"></svg>'),
@@ -79,15 +80,16 @@ describe('what a row shows', () => {
     expect(container.querySelector('.context-meter')).toBeNull();
   });
 
-  test('a plain row: title, state dot, track tag, launch chip, CLI mark, date, no message count', () => {
+  test('a plain row: title, its state in a word, track tag, launch chip, CLI mark, date, no message count', () => {
     const s = setup();
     const { container } = render(<s.views.SessionRow project={project()} session={session()} />);
     const row = first(container, '[data-session-id="s1"]');
     expect(row.className).toBe('pane-session has-fork');
     expect(row.querySelector('.pane-title')?.textContent).toBe('Fix it');
-    expect(row.querySelector('.session-status-dot')?.className).toBe('session-status-dot pane-dot');
-    expect(row.querySelector('.track-tag')).not.toBeNull();
-    expect(row.querySelector('.launch-chip')).not.toBeNull();
+    expect(row.querySelector('.pane-facts')?.firstElementChild?.className).toBe('row-state is-stopped');
+    expect(row.querySelector('.row-state')?.textContent).toBe('Closed');
+    expect(row.querySelector('.pane-facts .track-tag')).not.toBeNull();
+    expect(row.querySelector('.pane-facts .launch-chip')).not.toBeNull();
     expect(row.querySelector('.pane-cli-icon')?.className).toBe('pane-cli-icon');
     expect(row.querySelector('.pane-cli-icon')?.getAttribute('title')).toBe('Claude');
     expect(row.querySelector('.pane-meta')?.textContent).toContain('Jan 5');
@@ -105,14 +107,31 @@ describe('what a row shows', () => {
     s.env.sessionBusyState?.set('s1', true);
     s.env.sessionSubagentState?.set('s1', true);
     s.env.isSessionRunning.mockReturnValue(true);
-    s.helpers.sessionState.mockReturnValue('running');
+    s.helpers.sessionActivity.mockReturnValue('running');
     const running = render(<s.views.SessionRow project={project()} session={session()} className="mine" extraClass="extra" />).container;
     expect(first(running, ':scope > *').className).toBe('mine here running needs-attention response-ready cli-busy subagent-busy has-fork extra');
-    expect(running.querySelector('.session-status-dot')?.className).toBe('session-status-dot pane-dot running');
+    expect(running.querySelector('.row-state')?.className).toBe('row-state is-working');
 
-    s.helpers.sessionState.mockReturnValue('attention');
+    s.helpers.sessionActivity.mockReturnValue('attention');
     const attention = render(<s.views.SessionRow project={project()} session={session()} />).container;
-    expect(attention.querySelector('.session-status-dot')?.className).toBe('session-status-dot pane-dot needs-attention');
+    expect(attention.querySelector('.row-state')?.className).toBe('row-state is-attention');
+  });
+
+  test("the state is of the page's record of the session, or of the row's own when the page has none", () => {
+    const s = setup();
+    const own = session();
+    render(<s.views.SessionRow project={project()} session={own} />);
+    expect(s.helpers.sessionActivity).toHaveBeenLastCalledWith(own);
+    const kept = session();
+    s.sessionMap.set('s1', kept);
+    render(<s.views.SessionRow project={project()} session={own} />);
+    expect(s.helpers.sessionActivity.mock.lastCall?.[0]).toBe(kept);
+  });
+
+  test('the row of a session an agent does shows the agent on its second line', () => {
+    const s = setup();
+    const { container } = render(<s.views.SessionRow project={project()} session={session({ agentId: 'rev', agentName: 'Reviewer' })} />);
+    expect(container.querySelector('.pane-facts')?.innerHTML).toContain('Reviewer');
   });
 
   test('a row of a page without the shell state has none of its classes', () => {
@@ -298,17 +317,18 @@ describe('what a row asks of the page', () => {
 describe("a row that follows the sessions' states", () => {
   test('a row of a React tree draws its state again when the sessions change', () => {
     const s = setup();
-    s.helpers.sessionState.mockReturnValue('idle');
+    s.helpers.sessionActivity.mockReturnValue('idle');
     const { container } = render(<s.views.SessionRow project={project()} session={session()} />);
-    expect(container.querySelector('.session-status-dot')?.className).toBe('session-status-dot pane-dot');
-    s.helpers.sessionState.mockReturnValue('running');
+    expect(container.querySelector('.row-state')?.className).toBe('row-state is-idle');
+    expect(container.querySelector('.row-state')?.textContent).toBe('Open');
+    s.helpers.sessionActivity.mockReturnValue('running');
     act(() => {
       bumpSessionRowStatus();
     });
-    expect(container.querySelector('.session-status-dot')?.className).toBe('session-status-dot pane-dot running');
+    expect(container.querySelector('.row-state')?.className).toBe('row-state is-working');
   });
 
-  test('with statusPatch only the dot and the star follow, the rest stays as drawn', () => {
+  test('with statusPatch only the state and the star follow, the rest stays as drawn', () => {
     const s = setup();
     const target = session({ name: 'First title' });
     s.sessionMap.set('s1', target);
@@ -317,13 +337,13 @@ describe("a row that follows the sessions' states", () => {
     expect(container.querySelector('.pane-pin')?.getAttribute('aria-pressed')).toBe('false');
 
     s.helpers.sessionTitle.mockReturnValue('Changed elsewhere');
-    s.helpers.sessionState.mockReturnValue('attention');
+    s.helpers.sessionActivity.mockReturnValue('attention');
     target.starred = 1;
     act(() => {
       bumpSessionRowStatus();
     });
     expect(container.querySelector('.pane-title')?.textContent).toBe('First title');
-    expect(container.querySelector('.session-status-dot')?.className).toBe('session-status-dot pane-dot needs-attention');
+    expect(container.querySelector('.row-state')?.className).toBe('row-state is-attention');
     expect(container.querySelector('.pane-pin')?.getAttribute('aria-pressed')).toBe('true');
     expect(container.querySelector('.pane-pin')?.getAttribute('title')).toBe('Unpin session');
 
@@ -331,27 +351,27 @@ describe("a row that follows the sessions' states", () => {
     act(() => {
       bumpSessionRowStatus();
     });
-    expect(container.querySelector('.session-status-dot')?.className).toBe('session-status-dot pane-dot needs-attention');
+    expect(container.querySelector('.row-state')?.className).toBe('row-state is-attention');
 
-    // The star taken off again, the dot back to running.
+    // The star taken off again, the session at work.
     target.starred = 0;
-    s.helpers.sessionState.mockReturnValue('running');
+    s.helpers.sessionActivity.mockReturnValue('running');
     act(() => {
       bumpSessionRowStatus();
     });
     expect(container.querySelector('.pane-pin')?.getAttribute('aria-pressed')).toBe('false');
-    expect(container.querySelector('.session-status-dot')?.className).toBe('session-status-dot pane-dot running');
+    expect(container.querySelector('.row-state')?.className).toBe('row-state is-working');
   });
 
-  test('with statusPatch a session the shell no longer knows keeps its row as it was', () => {
+  test('with statusPatch a session the shell no longer knows keeps its row, and its state still follows', () => {
     const s = setup();
     const props = { project: project(), session: session(), statusPatch: true as const };
     const { container } = render(<s.views.SessionRow {...props} />);
-    s.helpers.sessionState.mockReturnValue('running');
+    s.helpers.sessionActivity.mockReturnValue('running');
     act(() => {
       bumpSessionRowStatus();
     });
-    expect(container.querySelector('.session-status-dot')?.className).toBe('session-status-dot pane-dot');
+    expect(container.querySelector('.row-state')?.className).toBe('row-state is-working');
   });
 
   test('with statusPatch a new props object builds the row again', () => {

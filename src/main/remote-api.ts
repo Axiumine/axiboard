@@ -80,6 +80,8 @@ allow('search-session-ids', [isString(500), optional(arrayOf(isId, 5000))]);
 // The Sessions tab's "Search in messages": the first or last `n` messages, or
 // all of them, and the last message of the closed sessions it lists.
 allow('search-sessions', [isString(500), optional(fields({ which: oneOf('first', 'last', 'all'), n: isInt(1, 20) }))]);
+// The search of the list with Match case, Match whole word or a regular expression.
+allow('find-sessions', [isString(500), optional(fields({ matchCase: optional(isBool), wholeWord: optional(isBool), isRegex: optional(isBool) }))]);
 allow('get-session-previews', [arrayOf(isId, 200)]);
 allow('toggle-star', [isId]);
 // A project's pinned sessions, in the order they were dragged into.

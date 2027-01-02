@@ -109,6 +109,7 @@ export const API_TABLE = {
   forgetSessionLaunch: { kind: 'invoke', channel: 'forget-session-launch', args: ['sessionId'] },
   search: { kind: 'invoke', channel: 'search', args: ['type', 'query', 'titleOnly'] },
   searchSessionIds: { kind: 'invoke', channel: 'search-session-ids', args: ['query', 'sessionIds'] },
+  findSessions: { kind: 'invoke', channel: 'find-sessions', args: ['query', 'options'] },
   searchSessions: { kind: 'invoke', channel: 'search-sessions', args: ['query', 'options'] },
   getSessionPreviews: { kind: 'invoke', channel: 'get-session-previews', args: ['sessionIds'] },
   readSessionJsonl: { kind: 'invoke', channel: 'read-session-jsonl', args: ['sessionId'] },

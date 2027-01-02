@@ -134,6 +134,7 @@ contextBridge.exposeInMainWorld('api', {
   forgetSessionLaunch: (sessionId) => ipcRenderer.invoke('forget-session-launch', sessionId),
   search: (type, query, titleOnly) => ipcRenderer.invoke('search', type, query, titleOnly),
   searchSessionIds: (query, sessionIds) => ipcRenderer.invoke('search-session-ids', query, sessionIds),
+  findSessions: (query, options) => ipcRenderer.invoke('find-sessions', query, options),
   searchSessions: (query, options) => ipcRenderer.invoke('search-sessions', query, options),
   getSessionPreviews: (sessionIds) => ipcRenderer.invoke('get-session-previews', sessionIds),
   readSessionJsonl: (sessionId) => ipcRenderer.invoke('read-session-jsonl', sessionId),

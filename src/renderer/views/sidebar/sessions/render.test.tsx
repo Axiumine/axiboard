@@ -29,11 +29,13 @@ const treeProps = (call = 0): TreeProps => {
   if (!element) throw new Error('nothing was drawn');
   return element.props;
 };
-const models = vi.hoisted(() => ({ projectsModel: vi.fn(), flatModel: vi.fn() }));
+const models = vi.hoisted(() => ({ projectsModel: vi.fn(), flatModel: vi.fn(), agentsModel: vi.fn(), view: 'sessions' }));
 
 vi.mock('./env', () => ({ env }));
 vi.mock('../../../app/mount', () => ({ mountIsland }));
 vi.mock('./SessionsTree', () => ({ SessionsTree: () => null }));
+vi.mock('./model-agents', () => ({ agentsModel: models.agentsModel }));
+vi.mock('../list-view', () => ({ shownView: () => models.view }));
 vi.mock('./model', () => ({
   projectsModel: models.projectsModel,
   flatModel: models.flatModel,
@@ -55,6 +57,7 @@ let container: HTMLElement;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  models.view = 'sessions';
   document.body.innerHTML = '';
   container = document.createElement('div');
   document.body.append(container);
@@ -91,6 +94,16 @@ describe('renderProjects', () => {
     expect(mountIsland).toHaveBeenCalledOnce();
     expect(mountIsland.mock.calls[0]?.[0]).toBe(container);
     expect(mountIsland.mock.calls[0]?.[2]).toEqual({ sync: true });
+  });
+
+  test('by agent it draws the sessions of each agent, whatever the grouping', () => {
+    models.view = 'agents';
+    models.agentsModel.mockReturnValue(model({ agents: unchecked<never>([{ list: listOf([row('a')], [row('b')]) }]) }));
+    renderProjects([], true);
+    expect(models.agentsModel).toHaveBeenCalledOnce();
+    expect(models.agentsModel.mock.calls[0]?.slice(0, 2)).toEqual([[], true]);
+    expect(models.projectsModel).not.toHaveBeenCalled();
+    expect([...treeProps().bound.keys()]).toEqual(['a', 'b']);
   });
 
   test('without the grouping it draws the flat list', () => {

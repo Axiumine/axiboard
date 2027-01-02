@@ -107,6 +107,7 @@
   "handle factory-models",
   "handle factory-preflight",
   "handle find-folder-repositories",
+  "handle find-sessions",
   "handle focus-project-window",
   "handle focus-session-window",
   "handle force-stop-owner",

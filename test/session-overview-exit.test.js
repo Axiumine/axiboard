@@ -40,7 +40,7 @@ function classes() {
   };
 }
 
-const element = () => ({ style: {}, hidden: false, dataset: {}, classList: classes(), addEventListener() {} });
+const element = () => ({ style: {}, hidden: false, dataset: {}, classList: classes(), addEventListener() {}, setAttribute() {} });
 
 const PROJECT_P = { id: 'p', name: 'Demo', root: '/Users/demo/app', folders: [] };
 const PROJECT_Q = { id: 'q', name: 'Other', root: '/Users/demo/other', folders: [] };

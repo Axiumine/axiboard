@@ -4,12 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 
 import { pressLabel, textsOf } from '@/activity/testing/press';
 import { asked, desktop, newDesktop, show, unmountAll } from '@/agents/testing/desktop';
-import { useOneList } from '@/projects/one-list';
-import { OneListControls } from '@/components/projects/OneListControls';
+import { useNeedsFold } from '@/needs/needs-fold';
+import { NeedsHead } from '../NeedsHead';
 import { NeedsPage } from '../NeedsPage';
 import { SideNeeds } from '../SideNeeds';
 
-// The first page of a phone and the controls of its one list, drawn against a made-up computer.
+// The first page of a phone and the block over a sidebar, drawn against a made-up computer.
 
 jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () => null }));
 jest.mock('@/store/connection', () => ({ ...jest.requireActual<typeof import('@/agents/testing/desktop')>('@/agents/testing/desktop').connection, onComputerChange: () => () => {}, onDesktopEvent: () => () => {} }));
@@ -54,12 +54,17 @@ describe('Needs you', () => {
   });
 });
 
-describe('the controls of the one list', () => {
-  it('switches the view and hides the projects without sessions', async () => {
-    const renderer = await show(<OneListControls query="" onQuery={() => {}} empty={2} />);
-    expect(textsOf(renderer)).toEqual(expect.arrayContaining(['By project', 'All sessions', 'Projects without sessions']));
-    await pressLabel(renderer, 'Projects without sessions');
-    expect(useOneList.getState().showsEmpty).toBe(false);
+describe('the heading of Needs you', () => {
+  const needs = [{ row: { text: 'Approve the plan' } }, { row: { text: 'Answer a question' } }] as unknown as React.ComponentProps<typeof NeedsHead>['needs'];
+
+  it('folds the list to a line that keeps the number and says the first of them, and opens it again', async () => {
+    const renderer = await show(<NeedsHead needs={needs} />);
+    expect(textsOf(renderer)).toEqual(['Needs you', '2']);
+    await pressLabel(renderer, 'Needs you, 2');
+    expect(useNeedsFold.getState().isFolded).toBe(true);
+    expect(textsOf(renderer)).toEqual(['Needs you', '2', 'Approve the plan']);
+    await pressLabel(renderer, 'Needs you, 2');
+    expect(textsOf(renderer)).toEqual(['Needs you', '2']);
   });
 });
 

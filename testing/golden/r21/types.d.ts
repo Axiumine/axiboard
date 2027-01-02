@@ -272,6 +272,8 @@ export interface SessionsWindow {
   isDismissibleSession(id: string): boolean;
   currentLaunchIndex(): { index: boolean };
   launchChipHtml(session: SidebarSession): string;
+  sessionActivity(session: SidebarSession): string;
+  trackTagHtml(project: unknown, track: { name: string }): string;
   launchMenuItems(session: SidebarSession): { label: string; onClick(): unknown }[];
   scheduleChipHtml(session: SidebarSession, options?: { compact?: boolean }): string;
   projectRootLabel(path: string): string | null;

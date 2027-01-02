@@ -5,7 +5,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
 
-const { launchChip, launcherOf, launchGroupOf, launchIndex, launchLabel } = require(srcPaths.file('shared/src/session-launches'));
+const { launchChip, launchChips, launcherOf, launchGroupOf, launchIndex, launchLabel } = require(srcPaths.file('shared/src/session-launches'));
 
 const APP = '/Users/demo/app';
 const API = '/Users/demo/api';
@@ -111,4 +111,12 @@ test("a starter's chip uses the first name it has, and says so when it has none"
   assert.equal(chip({ firstPrompt: 'Do the thing' }), '↳ Do the thing');
   assert.equal(chip({}), '↳ New session');
   assert.equal(chip({ name: 'n'.repeat(41) }), `↳ ${'n'.repeat(39)}…`);
+});
+
+test('a row has both chips: who started the session, and how many it started', () => {
+  const middle = { ...session('p'), sessionId: 'm', launchedBy: 'p', squadName: null };
+  const index = launchIndex([{ sessions: [session('p'), middle, { ...session('alone'), sessionId: 'n', launchedBy: 'm' }] }]);
+  assert.deepEqual(launchChips(middle, index), [launchChip(middle, index), '⇢ 1']);
+  assert.deepEqual(launchChips(session('p'), index), ['⇢ 1']);
+  assert.deepEqual(launchChips(session('alone'), index), []);
 });

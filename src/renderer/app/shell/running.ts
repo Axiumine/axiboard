@@ -149,7 +149,6 @@ function markSessionRow(item: HTMLElement): void {
     item.classList.toggle('response-ready', responseReadySessions.has(id));
     sessionBusyState.delete(id);
   }
-  item.querySelector('.session-status-dot')?.classList.toggle('running', running);
 }
 
 /** What the dot of a session's grid card says. */

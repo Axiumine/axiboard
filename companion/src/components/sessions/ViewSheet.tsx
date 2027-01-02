@@ -25,6 +25,8 @@ type Props = {
   agents: AgentChoice[] | null;
   /** Whether the computer can search the first or last messages alone. */
   windows: boolean;
+  /** Whether the groups can be chosen: not where the list always has the same. */
+  choosesGroups: boolean;
 };
 
 const WHICH: [ViewPrefs['search']['which'], string][] = [
@@ -39,7 +41,7 @@ const WHICH: [ViewPrefs['search']['which'], string][] = [
  * groups. How cards are laid out on a screen (layout, carousels, card sizes)
  * is the desktop's alone.
  */
-export function ViewSheet({ visible, view, onChange, onClose, inProject, clis, places, agents, windows }: Props) {
+export function ViewSheet({ visible, view, onChange, onClose, inProject, clis, places, agents, windows, choosesGroups }: Props) {
   const [placesOpen, setPlacesOpen] = useState(false);
   const knowsPullRequests = useKnowsPullRequests();
   const { filters, sort, group, search } = view;
@@ -120,9 +122,11 @@ export function ViewSheet({ visible, view, onChange, onClose, inProject, clis, p
         <Check label="Reverse order" checked={sort.dir === 'asc'} onPress={() => onChange({ sort: { dir: sort.dir === 'asc' ? 'desc' : 'asc' } })} />
       </Section>
 
-      <Section title="Group">
-        <Choices label="Group by" choices={groupChoices(inProject, knowsPullRequests).filter(([by]) => by !== 'agent' || !!agents)} value={group.by} onChange={(by) => onChange({ group: { by } })} />
-      </Section>
+      {choosesGroups ? (
+        <Section title="Group">
+          <Choices label="Group by" choices={groupChoices(inProject, knowsPullRequests).filter(([by]) => by !== 'agent' || !!agents)} value={group.by} onChange={(by) => onChange({ group: { by } })} />
+        </Section>
+      ) : null}
     </Sheet>
   );
 }

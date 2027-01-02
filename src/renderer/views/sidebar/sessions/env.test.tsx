@@ -27,6 +27,8 @@ const m = vi.hoisted(() => {
       projectForSession: fn(),
       launchChipHtml: fn(),
       launchMenuItems: fn(),
+      sessionActivity: vi.fn(() => 'running'),
+      trackTagHtml: vi.fn(() => 'track-tag'),
     },
     withRevealCalls: [] as string[],
     core: { getExpandedSlugs: vi.fn(() => new Set(['x'])), saveExpandedSlugs: fn() },
@@ -232,6 +234,17 @@ test("the functions the legacy code guarded are the page's own, read when used",
   expect(env.scheduleChipHtml).toBe(m.schedules.scheduleChipHtml);
   expect(env.launchChipHtml).toBe(m.helpers.launchChipHtml);
   expect(env.launchMenuItems).toBe(m.helpers.launchMenuItems);
+});
+
+test("a row says what its session is doing and its track, from the projects' helpers", () => {
+  const project = { tracks: [{ id: 't1', name: 'Checkout' }] };
+  m.helpers.projectForSession.mockReturnValue({ project });
+  expect(env.sessionActivity(unchecked<never>({ sessionId: 'a' }))).toBe('running');
+  expect(env.trackTagHtml(unchecked<never>({ sessionId: 'a', trackId: 't1' }))).toBe('track-tag');
+  expect(m.helpers.trackTagHtml).toHaveBeenCalledWith(project, project.tracks[0]);
+  expect(env.trackTagHtml(unchecked<never>({ sessionId: 'b' }))).toBe('');
+  m.helpers.projectForSession.mockReturnValue(null);
+  expect(env.trackTagHtml(unchecked<never>({ sessionId: 'c', trackId: 't1' }))).toBe('');
 });
 
 test('a session time reads as the Date constructor does: null is the epoch, none is invalid', () => {

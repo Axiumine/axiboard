@@ -24,6 +24,7 @@ const PICTURE = 'a terminal draws no picture: it shows the name, type, size and 
 const PAGE = 'a terminal shows no web page';
 const HERE = 'the files are on this computer already: there is nothing to send from another device';
 const CLOCK = "the computer's clock opens a task's session with it: the views ask run-schedule";
+const PLAIN_TEXT = 'the list of the terminal looks for the text as it is: its field has no buttons for case, whole words and regular expressions yet';
 const LISTED = 'get-project-worktrees answers the settings with the list';
 const BY_ID = 'the terminal changes a plan by id (apply-plan-ops): this is for a computer from before it';
 const LIVE = 'the live sessions come from get-session-states';
@@ -137,6 +138,7 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'get-knowledge-settings': STATUS,
   'knowledge-ingest-traces': TRACES,
   'export-installers-text': INSTALLERS,
+  'find-sessions': PLAIN_TEXT,
   'import-installers-text': INSTALLERS,
   'get-asked-permission': ASKED,
   'get-code-symbol': CODE,

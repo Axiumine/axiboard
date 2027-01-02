@@ -17,6 +17,8 @@ const actions = vi.hoisted(() => ({
   hideWorktree: vi.fn(() => Promise.resolve(true)),
 }));
 vi.mock('./actions', () => actions);
+const agentPage = vi.hoisted(() => ({ useAgentNow: vi.fn() }));
+vi.mock('../../agent-profiles/session-agent', () => ({ ...agentPage, SessionAgentMark: ({ session }: { session: { agentId: string } }) => createElement('i', { className: 'agent-mark' }, session.agentId) }));
 vi.mock('./SessionRow', () => ({
   SessionRow: ({ row, bound, generation }: { row: SessionRowData; bound: SidebarSession | undefined; generation: number }) => createElement('div', { className: 'session-item', id: row.id, 'data-bound': bound?.sessionId ?? 'none', 'data-generation': generation }),
 }));
@@ -187,6 +189,37 @@ describe('a folder', () => {
     fireEvent.click(find(container, '.project-new-btn'));
     expect(fakeEnv.showNewSessionPopover).toHaveBeenCalledWith(project, find(container, '.project-new-btn'));
     expect(ui.isCollapsed('ph-demo')).toBe(false);
+  });
+});
+
+describe('an agent', () => {
+  const agents = () => [
+    { id: 'agent-a1', agentId: 'a1', name: 'Old name', collapsed: false, list: listData('agent-a1', 'agent', [rowData('a')], [rowData('b')]) },
+    { id: 'no-agent', agentId: null, name: 'No agent', collapsed: false, list: listData('no-agent', 'agent', [rowData('c')]) },
+  ];
+  beforeEach(() => {
+    agentPage.useAgentNow.mockImplementation((id: string | null, name: string) => (id ? { name: 'Reviewer', role: 'Reads the code', title: 'Agent: Reviewer' } : { name, role: '', title: 'Sessions that no agent works in' }));
+  });
+
+  test('its header has its look, the name and the role of now, and how many sessions; those of no agent have a mark of their own', () => {
+    const { container } = draw({ agents: agents() });
+    const header = find(container, '#ph-agent-a1');
+    expect([header.className, header.title]).toEqual(['project-header agent-header', 'Agent: Reviewer']);
+    expect([find(header, '.project-name').textContent, find(header, '.agent-role').textContent, find(header, '.agent-count').textContent, find(header, '.agent-mark').textContent]).toEqual(['Reviewer', 'Reads the code', '2', 'a1']);
+    expect(ids(container, '#agent-a1 .session-item')).toEqual(['si-a', 'si-b']);
+    expect(find(container, '#agent-a1 .project-sessions').className).toBe('project-sessions');
+    const none = find(container, '#ph-no-agent');
+    expect([find(none, '.project-name').textContent, none.querySelector('.agent-role'), none.querySelector('.agent-mark')]).toEqual(['No agent', null, null]);
+    expect(none.querySelector('.agent-none svg')).not.toBeNull();
+  });
+
+  test('a click on the header folds and opens it', () => {
+    const { container } = draw({ agents: agents() });
+    const header = find(container, '#ph-agent-a1');
+    fireEvent.click(header);
+    expect(header.className).toBe('project-header agent-header collapsed');
+    fireEvent.click(header);
+    expect(header.className).toBe('project-header agent-header');
   });
 });
 

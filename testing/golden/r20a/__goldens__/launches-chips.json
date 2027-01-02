@@ -8,9 +8,9 @@
       "extra": {
         "chips": {
           "p": "<span class=\"pane-tag pane-tag--launch\" title=\"Started 2 sessions\">⇢ 2</span>",
-          "c1": "<span class=\"pane-tag pane-tag--launch\" title=\"Launched by Fix parser\">↳ Fix parser · tester</span>",
-          "c2": "<span class=\"pane-tag pane-tag--launch\" title=\"Launched by Fix parser\">↳ Fix parser · reviewer</span>",
-          "g": "<span class=\"pane-tag pane-tag--launch\" title=\"Launched by Write the tests\">↳ Write the tests · docs</span>",
+          "c1": "<span class=\"pane-tag pane-tag--launch pane-tag--from\" title=\"Launched by Fix parser\">↳ Fix parser · tester</span><span class=\"pane-tag pane-tag--launch\" title=\"Started 1 session\">⇢ 1</span>",
+          "c2": "<span class=\"pane-tag pane-tag--launch pane-tag--from\" title=\"Launched by Fix parser\">↳ Fix parser · reviewer</span>",
+          "g": "<span class=\"pane-tag pane-tag--launch pane-tag--from\" title=\"Launched by Write the tests\">↳ Write the tests · docs</span>",
           "alone": ""
         }
       }
@@ -33,7 +33,7 @@
       "dialogs": [],
       "extra": {
         "html": [
-          "<span class=\"pane-tag pane-tag--launch\" title=\"Launched by Lead\">↳ Lead</span>"
+          "<span class=\"pane-tag pane-tag--launch pane-tag--from\" title=\"Launched by Lead\">↳ Lead</span>"
         ]
       }
     },

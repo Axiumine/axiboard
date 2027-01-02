@@ -31,6 +31,7 @@ import { sessionsOfTrack } from '../project-page/TrackCard';
 import { showScheduleDialog } from '../schedules/ScheduleDialog';
 import { showSquadDialog } from '../schedules/squad-dialog';
 import { withReveal } from '../sidebar/reveal';
+import { shownSearch } from '../../app/shell/sidebar-search';
 import { projectSearchResults } from '../sidebar/search-results';
 import { toggleSessionStar } from '../sidebar/sessions/actions';
 import { isSessionRunning, starIconSvg } from '../sidebar/sessions/model';
@@ -60,9 +61,6 @@ export const pageListEnv: ListEnv = {
   },
   get terminalHeader() {
     return maybe(el('terminalHeader')) ?? undefined;
-  },
-  get searchInput() {
-    return el('searchInput');
   },
   get searchMatchIds() {
     return app.searchMatchIds;
@@ -171,6 +169,7 @@ export const pageListEnv: ListEnv = {
   starIconSvg: call(() => starIconSvg),
   isSessionRunning: call(() => isSessionRunning),
   projectSearchResults: call(() => projectSearchResults),
+  shownSearch: call(() => shownSearch),
   loadProjects: call(() => loadProjects),
   loadProjectFiles: call(() => loadProjectFiles),
   showNewProjectDialog: call(() => showNewProjectDialog),

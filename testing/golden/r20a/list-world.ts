@@ -30,7 +30,7 @@ export interface World {
   projectsContent: HTMLElement;
   projectViewer: HTMLElement;
   terminalHeader: HTMLElement;
-  searchInput: { value: string };
+  shownSearch: () => { query: string; options: object };
   searchMatchIds: Set<string> | null;
   searchExcluded: { query: string | null; sessions: Set<string>; projects: Set<string> };
   cachedProjectTree: { projects: Json[] };
@@ -214,7 +214,7 @@ export function createWorld(document: Document): World {
     projectsContent,
     projectViewer,
     terminalHeader,
-    searchInput: { value: '' },
+    shownSearch: () => ({ query: '', options: {} }),
     searchMatchIds: null,
     searchExcluded: { query: null, sessions: new Set(), projects: new Set() },
     cachedProjectTree: tree,
@@ -312,6 +312,7 @@ export function createWorld(document: Document): World {
         .map((project) => ({ project, sessions: world.projectSessionsAll(project).filter((s) => o.matchIds.has(String(s.sessionId)) && !o.excludedSessions.has(String(s.sessionId))) }))
         .filter((r) => r.sessions.length),
     loadProjects: recorder('loadProjects'),
+    showNewProjectDialog: recorder('showNewProjectDialog'),
     loadProjectFiles: (project: Json, options: { names: string[] }) => {
       rec('loadProjectFiles', project.id, options);
       for (const name of options.names) world.files[`${textOf(project.id)}/${name}`] = name === 'todos.md' ? '- [ ] a\n- [x] b\n' : '## [x] Phase 1: One\n- [x] a\n\n## Phase 2: Two\n- [ ] b\n';
@@ -324,7 +325,6 @@ export function createWorld(document: Document): World {
         .join(','),
     armProjectWakeTimer: recorder('armProjectWakeTimer', (projects: Json[]) => projects.length),
     isProjectSnoozed: (project: Json) => !!project.snoozedUntil && Date.parse(textOf(project.snoozedUntil)) > NOW && project.status !== 'done',
-    showNewProjectDialog: recorder('showNewProjectDialog'),
     leaveOutOfSearch: recorder('leaveOutOfSearch'),
     chooseProjectIcon: recorder('chooseProjectIcon'),
     showNewSessionPopover: recorder('showNewSessionPopover'),

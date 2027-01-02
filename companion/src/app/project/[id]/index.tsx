@@ -33,7 +33,7 @@ import { PlanTab } from '@/components/project/tabs/PlanTab';
 import { QueueTab } from '@/components/project/tabs/QueueTab';
 import { SessionTab } from '@/components/project/tabs/SessionTab';
 import { SettingsTab } from '@/components/project/tabs/SettingsTab';
-import { STATE_COLORS } from '@/components/SessionRow';
+import { STATE_COLORS } from '@/components/SessionFacts';
 import { OverviewPage } from '@/components/sessions/OverviewPage';
 import { SessionsSwitchBar } from '@/components/sessions/SessionsSwitchBar';
 import { SessionList } from '@/components/sessions/SessionList';

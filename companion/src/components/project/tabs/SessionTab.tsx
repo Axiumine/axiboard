@@ -16,7 +16,7 @@ import { SessionSwipe } from '@/components/session/SessionSwipe';
 import { useSessionData, useSessionView } from '@/components/session/useSessionData';
 import { useChatAsked } from '@/agents/composer';
 import { SessionActions } from '@/components/SessionActions';
-import { STATE_COLORS } from '@/components/SessionRow';
+import { STATE_COLORS } from '@/components/SessionFacts';
 import type { SessionsSegment } from '@/components/session/SessionHeader';
 import { SessionsSwitchBar } from '@/components/sessions/SessionsSwitchBar';
 import { useBeside } from '@/split/useBeside';

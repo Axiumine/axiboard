@@ -2,11 +2,12 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The typed window.api: every member the preload exposes, in step with API_TABLE (api-table.ts). Arguments and results are unknown
 // until typed; what is checked is that a member exists and how it is called (an on* takes a callback and returns its unsubscribe).
+import type { FoundSessions, TextSearch } from '../../../shared/src/list-search';
 import type { Plan } from '../../../shared/src/plans-list-model';
 import type { GenUiRecord } from '../genui-types';
 import type { GithubStar } from '../repository';
 import type { ClaudeAccountsAnswer, ContextUsage, SessionQuiet } from '../../../shared/src/remote/dto';
-import type { SessionRead } from '../../../shared/src/remote/dto-files';
+import type { Harness, SessionRead, SidebarCounts } from '../../../shared/src/remote/dto-files';
 import type { Stats, Usage } from '../../renderer/views/stats/types';
 import type { TaskListing, TaskRun } from '../../renderer/views/task-runner/model';
 import type { ActivityApi } from './activity-api';
@@ -40,7 +41,6 @@ import type { UntitledApi } from './untitled-api';
 import type { VoiceApi } from './voice-api';
 import type { VoicePlanApi } from './voice-plan-api';
 import type { UpdaterApi } from './updater-api';
-import type { Harness, SidebarCounts } from '../../../shared/src/remote/dto-files';
 import type { AgentFiles, OpenedFiles } from '../../../shared/src/files-sections';
 import type { TerminalFileTarget } from './terminal-answers';
 import type { AddedFilesAnswer, DraftAnswer, McpDiffData, OpenedFilesAnswer } from './files-answers';
@@ -226,6 +226,7 @@ export interface WindowApi
   forgetSessionLaunch(sessionId?: unknown): Promise<unknown>;
   search(type?: unknown, query?: unknown, titleOnly?: unknown): Promise<{ id: string }[]>;
   searchSessionIds(query?: unknown, sessionIds?: unknown): Promise<unknown>;
+  findSessions(query: string, options?: TextSearch): Promise<FoundSessions>;
   searchSessions(query?: unknown, options?: unknown): Promise<string[] | null | undefined>;
   getSessionPreviews(sessionIds?: unknown): Promise<Record<string, string> | null | undefined>;
   readSessionJsonl(sessionId?: unknown): Promise<TranscriptReply>;

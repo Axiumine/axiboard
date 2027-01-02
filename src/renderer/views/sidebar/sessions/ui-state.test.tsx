@@ -40,6 +40,14 @@ describe('initialsOf', () => {
     ]);
   });
 
+  test('by agent, each agent and the slug groups of its list start as the model says', () => {
+    const agents = unchecked<NonNullable<SessionsModel['agents']>>([{ id: 'agent-a', collapsed: true, list: list('agent-a', [slug('slug-one', true)]) }]);
+    expect([...initialsOf(model({ agents })).collapsed]).toEqual([
+      ['ph-agent-a', true],
+      ['slug-one', false],
+    ]);
+  });
+
   test('a model with no folders and no flat list has nothing to start', () => {
     expect(initialsOf(model()).collapsed.size).toBe(0);
     expect(initialsOf(model({ folders: null, flat: null })).collapsed.size).toBe(0);

@@ -53,7 +53,9 @@ test("a launched session's chip names its launcher, and its own name in the squa
   const { buildLaunchIndex, launchChipHtml } = load();
   const index = buildLaunchIndex(squad());
   const child = launchChipHtml(squad()[1], index);
-  assert.match(child, /^<span class="pane-tag pane-tag--launch" title="Launched by Fix parser">↳ Fix parser · tester<\/span>$/);
+  // It launched a session in its turn: who launched it, then how many it launched.
+  assert.equal(child, '<span class="pane-tag pane-tag--launch pane-tag--from" title="Launched by Fix parser">↳ Fix parser · tester</span><span class="pane-tag pane-tag--launch" title="Started 1 session">⇢ 1</span>');
+  assert.ok(!launchChipHtml(squad()[2], index).includes('⇢'), 'one that launched none says only who launched it');
   const unnamed = launchChipHtml({ sessionId: 'x', launchedBy: 'p' }, buildLaunchIndex([...squad(), { sessionId: 'x', launchedBy: 'p' }]));
   assert.ok(unnamed.includes('>↳ Fix parser</span>'), 'no squad name: the launcher alone');
   assert.ok(unnamed.includes('title="Launched by Fix parser"'));
@@ -61,9 +63,6 @@ test("a launched session's chip names its launcher, and its own name in the squa
   assert.ok(launchChipHtml(squad()[0], index).includes('title="Started 2 sessions">⇢ 2<'));
   const one = squad().filter((s) => s.sessionId !== 'c2');
   assert.ok(launchChipHtml(one[0], buildLaunchIndex(one)).includes('title="Started 1 session">⇢ 1<'));
-  // One launched by a session that launched it in its turn says only who launched it.
-  assert.ok(launchChipHtml(squad()[1], index).includes('↳'));
-  assert.ok(!launchChipHtml(squad()[1], index).includes('⇢'));
   assert.equal(launchChipHtml(squad()[4], index), '', 'neither launched nor launching');
   assert.equal(launchChipHtml({ sessionId: 'o', launchedBy: 'gone' }, index), '', 'its launcher is not listed');
 });

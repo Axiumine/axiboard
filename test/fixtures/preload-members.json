@@ -102,6 +102,7 @@
   "factoryModels": "function",
   "factoryPreflight": "function",
   "findFolderRepositories": "function",
+  "findSessions": "function",
   "focusProjectWindow": "function",
   "focusSessionWindow": "function",
   "focusSidebarWindow": "function",

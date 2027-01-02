@@ -164,6 +164,14 @@ test('a conversation is read for a device with the size of its answers, which th
   assert.equal(calls.length, 3);
 });
 
+test('find-sessions takes a text and VS Code’s three buttons, and nothing else', async () => {
+  const { api } = setup({ 'find-sessions': () => ({ ids: ['s1'] }) });
+  assert.ok(api.capabilities().includes('find-sessions'));
+  for (const params of [['login'], ['login', null], ['log.n', { isRegex: true, matchCase: false }]]) assert.deepEqual(await api.call('find-sessions', params), { result: { ids: ['s1'] } });
+  assert.match((await api.call('find-sessions', ['x'.repeat(501)])).error, /Wrong parameter 1/);
+  for (const options of [{ isRegex: 'yes' }, { limit: 1 }, 'regex']) assert.match((await api.call('find-sessions', ['login', options])).error, /Wrong parameter 2/, JSON.stringify(options));
+});
+
 test("the Sessions tab's search in messages and previews take only what the window would send", async () => {
   const { api, calls } = setup({ 'search-sessions': () => ['s1'], 'get-session-previews': () => ({ s1: 'Done' }) });
   assert.ok(api.capabilities().includes('search-sessions'));

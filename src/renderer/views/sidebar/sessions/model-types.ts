@@ -25,7 +25,6 @@ export interface SessionRowData {
   starHtml: string;
   markTitle: string;
   markIconHtml: string;
-  dotRunning: boolean;
   /** While searching, an X leaves the row out. */
   leaveOut: boolean;
   timeTitle: string;
@@ -39,10 +38,11 @@ export interface SessionRowData {
   unreadIconHtml: string;
   dismissible: boolean;
   stopTitle: string;
-  middleClass: string;
   /** The project the session belongs to (its name is the span's text; may be empty). */
   owner: { name: string } | null;
   folder: { text: string; title: string } | null;
+  /** The tag of its track, as markup; '' in none. */
+  trackHtml: string;
   /** The memory element as the shell painted it (app/shell/status-bar.ts): its attributes (as props) and text. */
   ram: { props: Record<string, unknown>; text: string };
 }
@@ -84,7 +84,7 @@ export interface SessionsListData {
   /** 'sessions-<folder id>'. */
   id: string;
   folderKey: string;
-  kind: 'folder' | 'worktree' | 'flat';
+  kind: 'folder' | 'worktree' | 'agent' | 'flat';
   visible: ItemData[];
   older: ItemData[];
   /** The heading over an item of either list, by the item's id; none in a list that is not grouped. */
@@ -93,6 +93,17 @@ export interface SessionsListData {
   olderCount: number;
   /** Every session row in the older list, in order. */
   olderRows: SessionRowData[];
+}
+
+/** An agent with the sessions it is at work in, or the sessions of none. */
+export interface AgentData {
+  id: string;
+  /** Null for the sessions of no agent. */
+  agentId: string | null;
+  /** The name its sessions kept; the header shows the one it has now. */
+  name: string;
+  collapsed: boolean;
+  list: SessionsListData;
 }
 
 /** A Claude worktree under its folder. */
@@ -122,9 +133,11 @@ export interface FolderData {
 }
 
 export interface SessionsModel {
-  /** The folders (grouped by folders), or null for the flat list. */
+  /** The folders (grouped by folders), or null for the other lists. */
   folders: FolderData[] | null;
   flat: SessionsListData | null;
+  /** The agents, for the list by agent. */
+  agents?: AgentData[];
   sortedOrder: OrderEntry[];
   /** Every session of the lists shown. */
   shown: SidebarSession[];

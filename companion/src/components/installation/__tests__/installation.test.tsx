@@ -23,10 +23,12 @@ const GIT_MQ: InstallationRow = { id: 'git-mq', label: 'Merge queue (git-mq)', s
 const mockRequest = jest.fn<(method: string, params?: unknown[]) => Promise<unknown>>();
 const mockCopy = jest.fn<(text: string) => Promise<boolean>>();
 let mockSupported = true;
+const mockPush = jest.fn();
 
 jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () => null }));
 jest.mock('react-native-keyboard-controller', () => jest.requireActual('react-native-keyboard-controller/jest'));
 jest.mock('@/layout/bottomInset', () => ({ useWindowInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+jest.mock('expo-router', () => ({ router: { push: (to: unknown) => mockPush(to) } }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: (text: string) => mockCopy(text) }));
 jest.mock('@/store/connection', () => ({
   request: (method: string, params?: unknown[]) => mockRequest(method, params),
@@ -84,6 +86,15 @@ afterEach(async () => {
     renderer.unmount();
   });
   queryClient.clear();
+});
+
+describe('the log of the computer', () => {
+  it('opens on a screen of its own, without a check', async () => {
+    await show();
+    await press('Show the log');
+    expect(mockPush).toHaveBeenCalledWith('/computer-log');
+    expect(mockRequest).not.toHaveBeenCalled();
+  });
 });
 
 describe("the check of the computer's installation", () => {

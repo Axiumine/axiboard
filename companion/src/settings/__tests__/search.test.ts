@@ -113,6 +113,11 @@ const ids = (sources: SettingsSources, tab: string) =>
     .map((e) => e.id);
 
 describe('settingsEntries', () => {
+  it('finds a command of the computer by its name, in its group', () => {
+    const entries = settingsEntries(settingsTabs({ global: false, knowledge: false, improver: false, shortcuts: true }), {});
+    expect(entries.find(({ title }) => title === 'Fork session')).toEqual({ tab: 'shortcuts', id: 'shortcut:fork', title: 'Fork session', description: '', where: 'Shortcuts › Session' });
+  });
+
   it("lists the rows tab by tab, in the tabs' order", () => {
     const order = [...new Set(settingsEntries(tabs, all).map((e) => e.tab))];
     expect(order).toEqual(['computer', 'application', 'notifications', 'features', 'agents', 'voice', 'editor', 'knowledge', 'improver']);

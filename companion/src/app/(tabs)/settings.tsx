@@ -12,10 +12,12 @@ import { KnowledgeSettingsTab } from '@/components/settings/KnowledgeSettingsTab
 import { PromptImproverTab } from '@/components/settings/PromptImproverTab';
 import { AgentsSquadsPage } from '@/components/agents/squads/AgentsSquadsPage';
 import { InstallersPage } from '@/components/installers/InstallersPage';
+import { ShortcutsTab } from '@/components/settings/ShortcutsTab';
 import { SettingsIndex, useSettingsIndexed } from '@/components/settings/SettingsIndex';
 import { SettingsList, SettingsPageBar } from '@/components/settings/SettingsList';
 import { SettingsSearchBar, SettingsSearchResults } from '@/components/settings/SettingsSearch';
 import { FoundSetting } from '@/components/settings/found';
+import { useSettingsCaps } from '@/settings/caps';
 import { settingsIndex, type IndexKey, type OwnPage } from '@/settings/index-groups';
 import { useGlobalSettings } from '@/settings/queries';
 import type { SettingsEntry } from '@/settings/search';
@@ -37,15 +39,13 @@ const kept: { page: IndexKey | null; went?: string } = { page: null };
  * index beside the page, or, in a narrow window, in the desktop's tabs. The
  * pages are Computer (the paired computer, always there), then, when the
  * computer offers them, Application, Notifications, Features, CLIs, Voice,
- * Editor, Node Knowledge, Prompt Improver, Agents & Squads and Installers. A computer older than
+ * Editor, Node Knowledge, Prompt Improver, Shortcuts, Agents & Squads and Installers. A computer older than
  * the global settings shows Computer and the improver only. While the search box
  * holds something, its results take the place of what is under it.
  */
 export default function SettingsScreen() {
   const desktop = useConnection((s) => s.desktop);
-  const global = useCapability('get-global-settings');
-  const knowledge = useCapability('get-knowledge-config');
-  const improver = useCapability('get-prompt-improver-settings');
+  const caps = useSettingsCaps();
   const settings = useGlobalSettings().data;
   // null is the list of the pages, which only a phone has.
   const [page, setPage] = useState<IndexKey | null>(ON_COMPUTER ? 'computer' : kept.page);
@@ -93,7 +93,7 @@ export default function SettingsScreen() {
 
   if (!desktop) return null;
   const own: Readonly<Record<OwnPage, boolean>> = { installers, squads };
-  const tabs = settingsTabs({ global, knowledge, improver }, settings);
+  const tabs = settingsTabs(caps, settings);
   // A tab that is gone (the computer went offline, or is older) leaves Computer, which is always there.
   const tab: PhoneSettingsTab = tabs.find((t) => t.key === selected)?.key ?? 'computer';
 
@@ -178,6 +178,8 @@ function body(tab: PhoneSettingsTab) {
       return <CatalogTab key={tab} tab={tab} />;
     case 'knowledge':
       return <KnowledgeSettingsTab />;
+    case 'shortcuts':
+      return <ShortcutsTab />;
     default:
       return null;
   }

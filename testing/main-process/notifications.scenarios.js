@@ -101,13 +101,14 @@ test('an install that ends tells the session it was asked from, in the notificat
   );
 });
 
-test('a change of the shortcuts reaches every window', async () => {
+test('a change of the shortcuts reaches every window, and the paired devices by an event of their own', async () => {
   const ctx = await h.bootMain({ before: () => db().setSetting('global', {}) });
   const other = new ctx.electron.BrowserWindow({ width: 300, height: 200 });
   for (const win of ctx.windows) win.webContents.sent.length = 0;
   ctx.first('createShortcuts').args[0].emit('shortcuts-changed', { fake: true });
   assert.deepEqual(other.webContents.sent, [['shortcuts-changed', { fake: true }]]);
-  assert.deepEqual(mainOf(ctx).webContents.sent, [['shortcuts-changed', { fake: true }]]);
+  // What every client hears goes to the main window too, whose page has no use for this one.
+  assert.deepEqual(mainOf(ctx).webContents.sent, [['shortcuts-changed', { fake: true }], ['computer-shortcuts-changed']]);
 });
 
 test('a new untitled file goes where the main window is, in the projects folder, from a session or a project page only', async () => {

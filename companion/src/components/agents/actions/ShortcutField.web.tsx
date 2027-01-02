@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The shortcut of an action, recorded in Axiboard Remote as the desktop records one.
+// A shortcut, recorded in Axiboard Remote as the desktop records one.
 
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -10,9 +10,7 @@ import { colors, spacing } from '@/theme';
 import { keysOf, showKeys } from '@axiboard/shared/agents-actions-keys';
 
 /** The keys are those of this computer's keyboard: what cannot be taken differs on a Mac, as on the desktop. */
-export const recordsOnMac = (_keys: string): boolean => /Mac/.test(navigator.platform);
-
-export const shownKeys = (keys: string): string => showKeys(keys, recordsOnMac(keys));
+export const useKeysOnMac = (_keys: string): boolean => /Mac/.test(navigator.platform);
 
 /** Reads the next combination. Escape, or leaving the window, ends it. */
 function useRecorder(on: boolean, pressed: (keys: string) => void, cancel: () => void): void {
@@ -49,8 +47,10 @@ function Button({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
-export function ShortcutField({ keys, onChange }: { keys: string; onChange: (keys: string) => void }) {
+/** `isMac`: they are the keys of another computer, which may be of another kind. */
+export function ShortcutField({ keys, onChange, isMac }: { keys: string; onChange: (keys: string) => void; isMac?: boolean }) {
   const [on, setOn] = useState(false);
+  const ofMac = useKeysOnMac(keys);
   useRecorder(
     on,
     (next) => {
@@ -62,7 +62,7 @@ export function ShortcutField({ keys, onChange }: { keys: string; onChange: (key
   return (
     <View style={styles.row}>
       <Text style={keys && !on ? styles.keys : styles.none} accessibilityLiveRegion="polite">
-        {on ? 'Press the keys…' : keys ? shownKeys(keys) : 'Not set'}
+        {on ? 'Press the keys…' : keys ? showKeys(keys, isMac ?? ofMac) : 'Not set'}
       </Text>
       {on ? (
         <Button label="Cancel" onPress={() => setOn(false)} />

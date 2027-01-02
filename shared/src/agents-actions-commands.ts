@@ -6,7 +6,7 @@
 // apart (src/main/shortcuts-store.ts): a command's id with its keys, or null
 // for none. What each one does: src/renderer/app/shortcuts, and for a new
 // untitled file, which every window hears, src/main/app/untitled-window.ts.
-import { isKeys } from './agents-actions-keys';
+import { isKeys, showKeys, usedByTerminal } from './agents-actions-keys';
 
 const GROUPS = ['New', 'Session', 'Project', 'Project tabs', 'App'] as const;
 type ShortcutGroup = (typeof GROUPS)[number];
@@ -128,6 +128,13 @@ function holderOf(keys: string, changes: ShortcutChanges, mac: boolean): Command
   return bindingsFor(changes, mac).get(keys) ?? null;
 }
 
+/** What is asked before a command takes these keys: a terminal's program would no longer get them, or `holder` has them now. Empty when nothing is. */
+function takingKeys(keys: string, holder: CommandId | null, mac: boolean): string {
+  const shown = showKeys(keys, mac);
+  const other = COMMANDS.find(({ id }) => id === holder);
+  return [usedByTerminal(keys) ? `In a terminal ${shown} goes to the program: Claude Code, Codex, OpenCode or the shell would no longer get it.` : '', other ? `${shown} is the shortcut of “${other.label}”.` : ''].filter(Boolean).join(' ');
+}
+
 /** The saved changes as they should be: known commands, with real keys or none. */
 function readChanges(saved: unknown): ShortcutChanges {
   if (!saved || typeof saved !== 'object') return {};
@@ -136,4 +143,4 @@ function readChanges(saved: unknown): ShortcutChanges {
 
 export type { ShortcutGroup, ShortcutCommand, CommandId, ShortcutChanges };
 
-export { GROUPS, COMMANDS, isCommandId, firstKeys, keysFor, bindingsFor, holderOf, readChanges };
+export { GROUPS, COMMANDS, isCommandId, firstKeys, keysFor, bindingsFor, holderOf, takingKeys, readChanges };

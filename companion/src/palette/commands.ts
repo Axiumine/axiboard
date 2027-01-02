@@ -13,6 +13,7 @@ import { useCenterDialogs } from '@/notifications/dialogs';
 import { openSessionFromTabs } from '@/projects/open-session';
 import { useProjectTree } from '@/projects/queries';
 import { useGlobalSettings } from '@/settings/queries';
+import { useSettingsCaps } from '@/settings/caps';
 import { settingsTabs } from '@/settings/tabs';
 import { sessionTitle } from '@/sessions/model';
 import { useListData } from '@/sessions/useListData';
@@ -47,10 +48,7 @@ const goToSetting = (tab: string, setting = ''): void => router.navigate({ pathn
 
 /** The settings' tabs, and each setting by its title. */
 function useSettingJumps(): PaletteCommand[] {
-  const global = useCapability('get-global-settings');
-  const knowledge = useCapability('get-knowledge-config');
-  const improver = useCapability('get-prompt-improver-settings');
-  const tabs = settingsTabs({ global, knowledge, improver }, useGlobalSettings().data);
+  const tabs = settingsTabs(useSettingsCaps(), useGlobalSettings().data);
   const { entries } = useSettingsEntries(tabs);
   return [...tabs.map((tab) => command(`settings:${tab.key}`, `Go to settings ${tab.label}`, 'Settings', () => goToSetting(tab.key))), ...entries.map((entry) => command(`setting:${entry.tab}:${entry.id}`, `Setting: ${entry.title}`, 'Settings', () => goToSetting(entry.tab, entry.id)))];
 }

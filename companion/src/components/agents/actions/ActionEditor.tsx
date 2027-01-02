@@ -14,7 +14,8 @@ import { colors, spacing } from '@/theme';
 import { AGENT_ACTION_PROMPT_MAX, AGENT_PLACEHOLDERS, type AgentAction } from '@axiboard/shared/agent-knowledge';
 import { checkKeys } from '@axiboard/shared/agents-actions-model';
 import { DISCARD_ACTION, PLACEHOLDER_MEANINGS, type ActionFields } from '@axiboard/shared/agents-actions-text';
-import { recordsOnMac, ShortcutField } from './ShortcutField';
+import { useComputerShortcuts } from '@/keys/queries';
+import { ShortcutField, useKeysOnMac } from './ShortcutField';
 
 type Change = (change: Partial<ActionFields>) => void;
 
@@ -120,8 +121,9 @@ function useActionForm({ profileId, start, onDirty, onClose }: Props) {
   const mounted = useMounted();
   const all = useAgentRead('get-agent-actions', [null]);
   const actions: readonly AgentAction[] = Array.isArray(all.data) ? all.data : [];
-  const mac = recordsOnMac(fields.shortcut);
-  const check = checkKeys(fields.shortcut, fields.id, { changes: {}, actions, mac });
+  const mac = useKeysOnMac(fields.shortcut);
+  const changes = useComputerShortcuts().data?.changes ?? {};
+  const check = checkKeys(fields.shortcut, fields.id, { changes, actions, mac });
   // Keys kept as they were are no reason to hold back the rest.
   const refused = !!check.refused && fields.shortcut !== start.shortcut;
   const dirty = isDirty(fields, start);

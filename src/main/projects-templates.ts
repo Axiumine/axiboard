@@ -18,6 +18,7 @@ import { BRIEF_FILES } from './brief-save';
 import { fieldsOf, isList } from '../common/unknown-values';
 import { state } from './projects-state';
 import { dataDir, shown } from './projects-fs';
+import { fileText } from './text-bytes';
 
 const BUNDLED_TEMPLATES_DIR = asset('templates');
 const TEMPLATE_META = 'template.json';
@@ -101,8 +102,8 @@ export function listTemplates(): { dir: string; templates: Array<Omit<Template, 
   return { dir, templates };
 }
 
-export function renderTemplateText(text: unknown, vars: Record<string, string | undefined>): string {
-  return shown(text).replace(/\{\{\s*(name|slug|root)\s*}}/g, (_m, key: string) => vars[key] ?? '');
+export function renderTemplateText(text: unknown, vars: Record<string, string | undefined>, into: (value: string) => string = (value) => value): string {
+  return shown(text).replace(/\{\{\s*(name|slug|root)\s*}}/g, (_m, key: string) => into(vars[key] ?? ''));
 }
 
 /** What the copy of a template into a project folder carries along. */
@@ -115,8 +116,15 @@ interface Copy {
 /** A template's own brief file: the header of the new brief, CLAUDE.md's before AGENTS.md's. */
 function takeHeader(source: string, name: string, copy: Copy): void {
   if (name === 'CLAUDE.md' || (name === 'AGENTS.md' && !copy.header)) {
-    copy.header = renderTemplateText(fs.readFileSync(source, 'utf8'), copy.vars).trimEnd() + '\n';
+    // A template that is not UTF-8 is read a byte a character: the brief, new and UTF-8, keeps its accents.
+    copy.header = renderTemplateText(fileText(fs.readFileSync(source)).text, copy.vars).trimEnd() + '\n';
   }
+}
+
+/** A copy of a template's Markdown file with the project's names in it; its other bytes are the template's, UTF-8 or not. */
+function copyFilledIn(source: string, dest: string, vars: Record<string, string | undefined>): void {
+  const { text, into, bytes } = fileText(fs.readFileSync(source));
+  fs.writeFileSync(dest, bytes(renderTemplateText(text, vars, into)));
 }
 
 /** One file of a template; `rel` is the folder it is in, '' for the template's own. */
@@ -129,7 +137,7 @@ function copyTemplateFile(from: { source: string; rel: string; name: string }, c
   }
   const dest = path.join(copy.root, rel ? path.join(rel, name) : name);
   if (fs.existsSync(dest)) return;
-  if (/\.md$/i.test(name)) fs.writeFileSync(dest, renderTemplateText(fs.readFileSync(source, 'utf8'), copy.vars), 'utf8');
+  if (/\.md$/i.test(name)) copyFilledIn(source, dest, copy.vars);
   else fs.copyFileSync(source, dest);
 }
 

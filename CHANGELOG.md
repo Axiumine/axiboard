@@ -43,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The key numbers of Overview say “1 open todo”, “1 needs you”, “1 open PR” and “1 check failed”; on the phone, “Nothing needs you” stays inside its card and the name of an open file takes two lines.
 - Resolving the conflicts of a pull or merge request: a file that one branch renamed is taken as that branch has it. A binary one was deleted when the branch that had not renamed it was chosen, and a side with no line end at its end got one.
 - Solving a pull request's conflicts no longer adds a final newline neither side had, and where a line holds a carriage return a side is taken instead of a typed text, which would have split it.
+- A file that is not UTF-8 (latin-1, Windows-1252) is no longer damaged: staging and unstaging lines keep its bytes, the editors refuse to save over it and say why, and the app's own changes (ignore lists, the brief, hgrc) leave every other byte as it was.
 
 ## [2.1.7] - 2027-01-02
 

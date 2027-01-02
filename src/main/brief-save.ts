@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The project brief as the Files tab saves it: one text in two files, CLAUDE.md and AGENTS.md.
+import { isUtf8 } from 'node:buffer';
 import fs from 'fs';
 import path from 'path';
 import { writeFileThrough } from './atomic-write';
@@ -29,6 +30,9 @@ export function writeBrief(root: string, content: string, read?: BriefRead): Sav
       const current = fs.readFileSync(open);
       if (sha1Hex(current) !== read.version) return changedAnswer(current);
     }
+    // Neither file is written over when one holds bytes the editor showed as marks.
+    const damaged = BRIEF_FILES.find((file) => fs.existsSync(path.join(root, file)) && !isUtf8(fs.readFileSync(path.join(root, file))));
+    if (damaged) return { error: `${damaged} is not UTF-8 text: saving the brief here would damage it` };
     for (const file of BRIEF_FILES) writeFileThrough(path.join(root, file), text);
     return null;
   } catch (err) {

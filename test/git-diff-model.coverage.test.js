@@ -141,6 +141,9 @@ test('the end a line is given is the one the lines before it in its file have', 
   assert.equal(G.buildPartialPatch(crlf, [4]), `@@ -1,2 +1,3 @@\n a\r\n-b\n${NO_EOL}\n+b\r\n+c\n${NO_EOL}\n`);
   // Put back before one that stays, it is given the end its own file has, not the other's.
   assert.equal(G.buildPartialPatch(crlf, [2], { reverse: true }), `@@ -1,3 +1,2 @@\n a\r\n-b\r\n c\n${NO_EOL}\n`);
+  // A line of its own kind before it says it as one that stays does.
+  const gone = G.parseUnifiedDiff(diff('@@ -1,2 +1 @@', '-a\r', '-b', NO_EOL, '+c'));
+  assert.equal(G.buildPartialPatch(gone, [4]), `@@ -1,2 +1,3 @@\n a\r\n-b\n${NO_EOL}\n+b\r\n+c\n`);
   // A carriage return that is there already is not doubled.
   const lone = G.parseUnifiedDiff(diff('@@ -1 +1 @@', '-a\r', NO_EOL, '+b'));
   assert.equal(G.buildPartialPatch(lone, [3]), `@@ -1,1 +1,2 @@\n-a\r\n${NO_EOL}\n+a\r\n+b\n`);

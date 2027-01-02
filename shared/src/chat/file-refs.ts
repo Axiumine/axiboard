@@ -98,7 +98,20 @@ const EXTENSIONS = new Set([
   'pdf',
   'patch',
   'diff',
+  'doc',
+  'xls',
+  'ppt',
 ]);
+// The documents that open in Axiboard. Their names are often a person's, with blanks and accents: such a name is a path
+// only set apart, in `code` or between quotes, as in running text nothing says where it starts.
+const DOCUMENTS = ['pdf', 'docx', 'dotx', 'docm', 'xlsx', 'xltx', 'xlsm', 'pptx', 'ppsx', 'potx', 'pptm'];
+for (const extension of DOCUMENTS) EXTENSIONS.add(extension);
+const DOCUMENT_END = /\.(?:pdf|docx|dotx|docm|xlsx|xltx|xlsm|pptx|ppsx|potx|pptm)$/i;
+/** What a document's name set apart may hold: nothing that HTML or a shell would read as more than a name. */
+const DOCUMENT_NAME = /^[\p{L}\p{N}_(.~/][\p{L}\p{M}\p{N} _@.,~+()\-/]*$/u;
+
+/** Whether a text set apart is a document's name or path, blanks and accents allowed. */
+const isDocumentName = (ref: string): boolean => ref.length <= 400 && DOCUMENT_END.test(ref) && DOCUMENT_NAME.test(ref) && !ref.includes('//');
 const NAMES = new Set(['Makefile', 'Dockerfile', 'Gemfile', 'Procfile', 'LICENSE']);
 
 // "file.ts:12", "file.ts:12-30", "file.ts:12:5", "file.ts#L12-L30".
@@ -110,7 +123,7 @@ function stripLocation(ref: string): string {
 }
 
 /** Whether `ref`, a text without its line, holds only what a path may, and is no longer than one. */
-const mayBePath = (ref: string): boolean => !!ref && ref.length <= 400 && /^[\w@.~+\-/]+$/.test(ref) && !ref.includes('//');
+const mayBePath = (ref: string): boolean => !!ref && ref.length <= 400 && /^[\p{L}\p{M}\p{N}_@.~+\-/]+$/u.test(ref) && !ref.includes('//');
 
 /** Whether `name` is a file's: a known name, a dotfile, or one with a known extension. */
 function isFileName(name: string): boolean {
@@ -118,12 +131,13 @@ function isFileName(name: string): boolean {
   // A dotfile: .env, .gitignore.
   if (/^\.\w[\w.-]*$/.test(name)) return true;
   const ext = /\.([A-Za-z0-9]+)$/.exec(name)?.[1];
-  return !!ext && EXTENSIONS.has(ext.toLowerCase()) && /^[\w@+-]/.test(name);
+  return !!ext && EXTENSIONS.has(ext.toLowerCase()) && /^[\p{L}\p{N}_@+-]/u.test(name);
 }
 
 /** Whether `code` in a message reads as a path to a file: `src/app.ts:12`, `~/.zshrc`, `package.json`. */
 function looksLikePath(text: string): boolean {
   const ref = stripLocation(text.trim());
+  if (isDocumentName(ref)) return true;
   if (!mayBePath(ref)) return false;
   const name = ref.split('/').pop() || '';
   if (!name || name === '.' || name === '..') return false;
@@ -145,6 +159,27 @@ function withoutClosing(word: string): string {
   return word.slice(0, end);
 }
 
+// A run of words, or what stands between quotes, which may be a document's name with blanks in it.
+const PIECES = /(?<open>["“«])(?<quoted>[^"“”«»\n]{1,200})["”»]|\S+/g;
+
+/** The path a piece of a text names, and where in the piece it starts; null when it names none. */
+function pathIn(piece: string, quoted: string | undefined): { path: string; at: number } | null {
+  if (quoted !== undefined) return isDocumentName(stripLocation(quoted)) ? { path: quoted, at: 1 } : null;
+  const opened = piece.replace(/^[(["'«“‘<]*/, '');
+  const path = withoutClosing(opened);
+  // A word alone is never a name with blanks.
+  return path && looksLikePath(path) ? { path, at: piece.length - opened.length } : null;
+}
+
+/** The pieces of a text, a quoted one that names no document taken word by word. */
+function piecesOf(text: string): { piece: string; quoted: string | undefined; index: number }[] {
+  return [...text.matchAll(PIECES)].flatMap((match) => {
+    const quoted = match.groups?.['quoted'];
+    if (quoted === undefined || isDocumentName(stripLocation(quoted))) return [{ piece: match[0], quoted, index: match.index }];
+    return [...match[0].matchAll(/\S+/g)].map((word) => ({ piece: word[0], quoted: undefined, index: match.index + word.index }));
+  });
+}
+
 /**
  * Plain text cut into the paths to files it names (as looksLikePath reads
  * them) and the text around them, the punctuation next to a path left as
@@ -153,15 +188,13 @@ function withoutClosing(word: string): string {
 function pathsInText(text: string): (string | TextPath)[] {
   const parts: (string | TextPath)[] = [];
   let from = 0;
-  for (const match of text.matchAll(/\S+/g)) {
-    const word = match[0];
-    const opened = word.replace(/^[(["'«“‘<]*/, '');
-    const path = withoutClosing(opened);
-    if (!path || !looksLikePath(path)) continue;
-    const start = match.index + word.length - opened.length;
+  for (const { piece, quoted, index } of piecesOf(text)) {
+    const found = pathIn(piece, quoted);
+    if (!found) continue;
+    const start = index + found.at;
     if (start > from) parts.push(text.slice(from, start));
-    parts.push({ path });
-    from = start + path.length;
+    parts.push({ path: found.path });
+    from = start + found.path.length;
   }
   if (from < text.length) parts.push(text.slice(from));
   return parts;
@@ -222,4 +255,4 @@ function homeShort(path: string): string {
   return path.replace(/^\/(?:Users|home)\/[^/]+(?=\/)/, '~');
 }
 
-export { stripLocation, looksLikePath, pathsInText, localLinkPath, toolFilePath, isFolderPath, planTitle, planOf, homeShort };
+export { stripLocation, looksLikePath, isDocumentName, pathsInText, localLinkPath, toolFilePath, isFolderPath, planTitle, planOf, homeShort };

@@ -19,7 +19,7 @@ function returnsToItself(id: string, waits: readonly OneWait[]): boolean {
   const reached = new Set([id]);
   let returns = false;
   for (const from of reached) {
-    const next = waits.filter((wait) => wait.sessionId === from).flatMap((wait) => wait.for.flatMap((thing) => (thing.kind === 'session' ? [thing.sessionId] : [])));
+    const next = waits.filter((wait) => wait.sessionId === from).flatMap((wait) => wait.for.filter((thing) => thing.kind === 'session').map(({ sessionId }) => sessionId));
     returns ||= next.includes(id);
     for (const one of next) reached.add(one);
   }

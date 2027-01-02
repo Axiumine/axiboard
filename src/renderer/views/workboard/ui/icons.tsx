@@ -44,6 +44,8 @@ const PATHS = {
   file: 'M6 3h9l4 4v14H6zM14 3v5h5',
   widget: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   group: 'M4 4h10v10H4zM10 10h10v10H10z',
+  diagram: 'M8 3h8v5H8zM3 16h7v5H3zM14 16h7v5h-7zM12 8v4M6.500 16v-4h11v4',
+  layout: 'M3 4h18v16H3zM3 9h18M9 9v11',
   open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
   route: 'M4 19V9a4 4 0 0 1 4-4h12M16 2l4 3-4 3',
   swap: 'M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4',

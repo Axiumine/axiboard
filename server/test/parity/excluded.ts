@@ -43,6 +43,7 @@ const TRACES = 'traces of a run are read into the graph from the computer app: t
 const INSTALLERS = 'the terminal reads and writes the file of the installers at a path of this computer: a phone sends its text';
 const ASKED = "a permission is answered in the session's own terminal, which is here, and from the Overview";
 const CODE = 'no screen of the terminal goes from a name to where it is defined yet: a file is read and edited as text';
+const LINKS = 'a session of the terminal is opened from its list, which says who started it: no menu goes from one to another yet';
 const CONFLICTS = 'no screen of the terminal shows the conflicts of a pull request side by side yet';
 
 export const EXCLUDED: Readonly<Record<string, string>> = {
@@ -182,6 +183,8 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'set-git-graph-avatars-gitlab-host': PICTURE,
   'get-gen-ui-page': PAGE,
   'get-gen-ui': PAGE,
+  'get-handoffs': LINKS,
+  'read-squad-messages': LINKS,
   'look-at-prompt': "the terminal version attaches the session's own terminal, where a menu is seen: its Chat sends no message",
   'render-pull-request-markdown': 'the terminal draws the Markdown itself: it cannot draw the HTML GitHub makes of it',
   'upload-project-file-chunk': HERE,

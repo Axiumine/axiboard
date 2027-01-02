@@ -119,6 +119,7 @@ export default function RootLayout() {
             <Stack.Screen name="agents/unattended" options={{ title: 'While you are away' }} />
             <Stack.Screen name="new-squad" options={{ title: 'New squad' }} />
             <Stack.Screen name="genui" options={{ title: 'Interface' }} />
+            <Stack.Screen name="squad-messages" options={{ title: 'Squad messages' }} />
             <Stack.Screen name="agent-setup" options={{ title: 'Agent setup changes' }} />
             <Stack.Screen name="session/[id]" options={{ title: 'Session' }} />
             <Stack.Screen name="project/[id]/index" options={{ title: 'Project' }} />

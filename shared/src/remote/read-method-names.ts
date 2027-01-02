@@ -19,6 +19,7 @@ const READ_METHODS = [
   'read-session-before',
   'read-session-entries',
   'read-session-tail',
+  'read-squad-messages',
 ] as const;
 
 export { READ_METHODS };

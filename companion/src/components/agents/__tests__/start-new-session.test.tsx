@@ -223,3 +223,43 @@ describe('the first message', () => {
     expect(valueOf(screen, 'What should it work on?')).toMatch(/^Look at .*lantern-infra$/);
   });
 });
+
+describe('"Choose a folder…" in New session', () => {
+  const walk = ([path]: unknown[]) => ({
+    path: path ?? '/demo',
+    parent: '/',
+    folders: [
+      { name: 'new-idea', path: '/demo/new-idea' },
+      { name: 'api', path: '/demo/api' },
+    ],
+  });
+  beforeEach(() => {
+    mockParams = {};
+    desktop.answers['list-folders'] = walk;
+    desktop.answers['get-effective-settings'] = () => ({});
+  });
+
+  it('starts in a folder never used before, and in no project', async () => {
+    const screen = await open();
+    await tap(screen, 'Choose a folder…');
+    expect(asked('list-folders')).toEqual([['/demo']]);
+    await tap(screen, 'new-idea');
+    await tap(screen, 'Start here');
+    expect(shows(screen, 'Start here')).toBe(false);
+    expect(shows(screen, '/demo/new-idea')).toBe(true);
+    await tap(screen, 'Start');
+    expect(specs()).toEqual([expect.objectContaining({ mode: 'new', projectPath: '/demo/new-idea', projectId: undefined, runtime: 'claude' })]);
+  });
+
+  it('takes the project whose folder it is, and can be put away', async () => {
+    const screen = await open();
+    await tap(screen, 'Choose a folder…');
+    await tap(screen, 'Hide the folders');
+    expect(shows(screen, 'Start here')).toBe(false);
+    await tap(screen, 'Choose a folder…');
+    await tap(screen, 'api');
+    await tap(screen, 'Start here');
+    await tap(screen, 'Start');
+    expect(specs()).toEqual([expect.objectContaining({ projectPath: '/demo/api', projectId: 'q' })]);
+  });
+});

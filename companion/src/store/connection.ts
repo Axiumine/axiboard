@@ -375,6 +375,10 @@ export const useConnection = create<ConnectionStore>((set, get) => {
           queryClient.invalidateQueries({ queryKey: ['session-pull-requests'] });
           return;
         }
+        if (event === 'handoffs-changed') {
+          queryClient.invalidateQueries({ queryKey: ['handoffs'] });
+          return;
+        }
         if (event === 'session-changes-changed') {
           queryClient.invalidateQueries({ queryKey: ['session-changes'] });
           return;

@@ -29,6 +29,8 @@ type RemoteEvents = {
   'git-graph-action-progress': unknown[];
   'git-graph-repo-changed': unknown[];
   'global-settings-changed': unknown[];
+  /** A session that continues another one started, or changed id: read get-handoffs again. */
+  'handoffs-changed': [];
   'harnesses-changed': unknown[];
   'installers-changed': [state: unknown];
   'knowledge-changed': unknown[];
@@ -115,6 +117,7 @@ const REMOTE_EVENTS = [
   'git-graph-action-progress',
   'git-graph-repo-changed',
   'global-settings-changed',
+  'handoffs-changed',
   'harnesses-changed',
   'installers-changed',
   'knowledge-changed',

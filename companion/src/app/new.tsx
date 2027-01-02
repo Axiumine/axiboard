@@ -11,6 +11,7 @@ import { NewSessionActions } from '@/components/agents/actions/NewSessionActions
 import { AgentField } from '@/components/agents/AgentField';
 import { ScreenKeyboardSpacer } from '@/components/composer/ScreenKeyboardSpacer';
 import { OptionsForm, type Options } from '@/components/OptionsForm';
+import { FolderBrowser } from '@/components/worktrees/FolderBrowser';
 import { returnToProject } from '@/projects/open-session';
 import { sessionTitle, shortProjectPath, type Folder } from '@/sessions/model';
 import { useStableOrder } from '@/sessions/stable-order';
@@ -21,6 +22,7 @@ import { useSharedForScreen } from '@/share/useShared';
 import { fieldsFor } from '@axiboard/shared/session-config';
 import { request, useConnection } from '@/store/connection';
 import { chrome, colors, spacing } from '@/theme';
+import { parentFolder } from '@/worktrees/model';
 
 type Target = { key: string; label: string; hint: string; projectPath: string; projectId?: string; trackId?: string };
 type Track = { id: string; name: string; cwd?: string | null; status?: string };
@@ -53,8 +55,9 @@ function targetsOf(tree: ProjectNode[], folders: Folder[]): Target[] {
  * (mode=resume&sessionId=…), through the computer's launch-session. From the
  * Worktrees tab, `worktree` (with `projectId` and `runtime`) starts it in that
  * worktree, without Claude making another worktree on top of it. From a folder's
- * group in the Sessions list, `folder` starts it in that folder. `agent` asks
- * for an agent (its page), and `shared` is what another app shared.
+ * group in the Sessions list, `folder` starts it in that folder; "Choose a folder…"
+ * takes any other of the computer's, one never used too. `agent` asks for an agent
+ * (its page), and `shared` is what another app shared.
  */
 export default function NewSessionScreen() {
   // target: a project (p:<id>) or track (t:<id>) to start in, from its page.
@@ -70,7 +73,10 @@ export default function NewSessionScreen() {
   const harnesses = useQuery({ queryKey: ['harnesses'], queryFn: () => request('get-harnesses'), enabled: online });
   const resumed = resume ? (projects.data || []).flatMap((f) => f.sessions).find((s) => s.sessionId === params.sessionId) : undefined;
 
-  const { worktree, folder, projectId: worktreeProject } = params;
+  const { worktree, projectId: worktreeProject } = params;
+  const [picked, setPicked] = useState<string | null>(null);
+  const [browsing, setBrowsing] = useState(false);
+  const folder = picked ?? params.folder;
   const listed = useMemo(() => {
     const list = targetsOf(tree.data?.projects || [], projects.data || []);
     if (folder) {
@@ -94,6 +100,13 @@ export default function NewSessionScreen() {
   // The first few, and the chosen one; the rest behind "Show all".
   const shownTargets = showAll ? targets : targets.filter((t, i) => i < TARGETS_SHOWN || t.key === target?.key);
   const projectPath = resume ? resumed?.projectPath : target?.projectPath;
+  // A folder that is in the list already is chosen there, as a project's sessions are filed in it.
+  const pickFolder = (path: string) => {
+    const known = listed.find((t) => t.projectPath === path);
+    if (!known) setPicked(path);
+    setTargetKey(known?.key ?? `f:${path}`);
+    setBrowsing(false);
+  };
 
   const runtimes = [...(harnesses.data || []).filter((h) => h.enabled).map((h) => ({ id: h.id, label: h.label })), ...(resume || params.shared ? [] : [{ id: 'terminal', label: 'Terminal' }])];
   const [runtimeChoice, setRuntime] = useState<string | null>(params.runtime || null);
@@ -184,6 +197,10 @@ export default function NewSessionScreen() {
                 <Text style={styles.showAll}>Show all {targets.length}</Text>
               </Pressable>
             ) : null}
+            <Pressable onPress={() => setBrowsing(!browsing)} accessibilityRole="button" accessibilityState={{ expanded: browsing }}>
+              <Text style={styles.showAll}>{browsing ? 'Hide the folders' : 'Choose a folder…'}</Text>
+            </Pressable>
+            {browsing ? <FolderBrowser start={projectPath ? parentFolder(projectPath) : null} pickLabel="Start here" onPick={pickFolder} /> : null}
             <AgentField
               state={{
                 ...agent,

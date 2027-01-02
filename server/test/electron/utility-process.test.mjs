@@ -141,6 +141,19 @@ test("the program's own helper is started by the host of its build, with its Nod
   helper.kill();
 });
 
+test('the host loads a file that says it was compiled from a module as it loads any other', async (t) => {
+  // tsx, which reads the sources here, turns the host's import() into a choice between the two kinds of file.
+  const file = put(path.join(temp(t), 'worker.cjs'), "exports.__esModule = true;\nprocess.parentPort.on('message', ({ data }) => process.parentPort.postMessage({ heard: data }));");
+  const child = fork(HOST, [file], { execArgv: ['--import', 'tsx'], stdio: ['ignore', 'ignore', 'ignore', 'ipc'] });
+  t.after(() => child.kill('SIGKILL'));
+  child.send('a word');
+  const [said] = await once(child, 'message');
+  assert.deepEqual(said, { heard: 'a word' });
+  const ended = once(child, 'exit');
+  child.disconnect();
+  assert.deepEqual(await ended, [0, null]);
+});
+
 test('the host runs only as a helper process, with a file to load', async (t) => {
   const alone = spawnSync(process.execPath, ['--import', 'tsx', HOST, 'worker.cjs'], { encoding: 'utf8' });
   assert.equal(alone.status, 1);

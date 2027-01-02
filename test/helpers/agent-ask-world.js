@@ -5,6 +5,7 @@ const paths = require('../../testing/paths');
 const { profilesWorld } = require('./agent-profiles-world');
 
 const { registerAsk } = require(paths.file('src/main/agents/ask.ts'));
+const { paste } = require(paths.file('shared/src/chat/answer-keys.ts'));
 
 const sessions = () => ({
   claude: { cli: 'claude', title: "Fix the cart's total", hasConversation: true },
@@ -40,7 +41,11 @@ function askWorld() {
       lastAnswer: async (id) => state.answers.get(id) ?? '',
       isAtWork: (id) => state.atWork.has(id),
       isReady: (id) => state.ready.has(id),
-      type: (id, data) => state.typed.push({ id, data }),
+      draft: async (id, text) => {
+        if (!state.ready.has(id)) return 'not-ready';
+        state.typed.push({ id, data: paste(text) });
+        return 'put';
+      },
     },
   );
   const call = (channel, ...args) => handlers.get(channel)(null, ...args);

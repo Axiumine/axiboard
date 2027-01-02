@@ -8,6 +8,7 @@ import type { MockInstance } from 'vitest';
 
 vi.mock('./agents-page', () => ({ openAgentPage: vi.fn(), pickAgent: vi.fn() }));
 vi.mock('./ExportDialog', () => ({ openExportDialog: vi.fn() }));
+vi.mock('./RepositoryShareDialog', () => ({ openRepositoryShare: vi.fn() }));
 vi.mock('./ImportDialog', () => ({ openImportDialog: vi.fn() }));
 vi.mock('./learn-dialog', () => ({ openLearnDialog: vi.fn() }));
 vi.mock('../../app/shell/open-session', () => ({ launchNewSession: vi.fn() }));
@@ -19,6 +20,7 @@ import { spiedPage } from '../../../../testing/agent-tab-kit';
 import { callsOf, must } from '../../../../testing/must';
 import { app, sessionBusyState, sessionMap } from '../../app/shell/state';
 import { claudeAccounts } from '../../state/claude-accounts';
+import { setSessionAwaiting } from '../../state/session-awaiting';
 import { closeContextMenu } from '../../ui/context-menu';
 import { launchNewSession } from '../../app/shell/open-session';
 import { AgentPage } from './AgentPage';
@@ -31,6 +33,7 @@ import { openLearnDialog } from './learn-dialog';
 import { openAgentPage, pickAgent } from './agents-page';
 import { agentTabId, agentsData, selectedAgentId } from './agents-view-state';
 import { drafts, setDraft } from './instructions-draft';
+import { openRepositoryShare } from './RepositoryShareDialog';
 import { partly } from '../../../../testing/stand-in';
 import type { ClaudeAccount } from '../../state/claude-accounts';
 
@@ -116,14 +119,20 @@ test.each([
   ['Ready', {}, {}, false],
   ['Idle', {}, { running: 1 }, false],
   ['Working', {}, { running: 1 }, true],
+  ['Awaiting', {}, { running: 1 }, false],
 ])('the header says %s', async (text, over, figures, isBusy) => {
   agentsData.set({ status: 'ready', rows: [agentRow({ figures })], error: '' });
   if (isBusy) {
     sessionMap().set('s1', { sessionId: 's1', agentId: 'a1' });
     sessionBusyState.set('s1', true);
   }
+  if (text === 'Awaiting') {
+    sessionMap().set('s1', { sessionId: 's1', agentId: 'a1' });
+    setSessionAwaiting('s1', { since: 1, until: 2, for: [] }, null);
+  }
   await show(agent(over));
   expect(status()).toBe(text);
+  setSessionAwaiting('s1', null, null);
 });
 
 test('an agent not yet in the list is Ready and its tabs have no figures', async () => {
@@ -232,6 +241,12 @@ test('the menu duplicates and opens the copy on Settings once the list has it', 
   await menu('Duplicate');
   expect(openAgentPage).toHaveBeenCalledWith('a2', 'settings');
   expect(agentsData.get().rows.map((row) => row.id)).toEqual(['a2']);
+});
+
+test('the menu shares the agent in a repository', async () => {
+  await show();
+  await menu('Share in a repository…');
+  expect(openRepositoryShare).toHaveBeenCalledExactlyOnceWith({ what: 'agent', id: 'a1', name: 'Reviewer' }, { opener: screen.getByRole('button', { name: 'More' }) });
 });
 
 test('the menu exports, archives and unarchives', async () => {

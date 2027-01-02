@@ -59,6 +59,20 @@ describe('the list with a computer that lets agents be made', () => {
     expect(names(textsOf(screen))).toContain('Old helper');
   });
 
+  it('says what the open sessions of each do', async () => {
+    editable();
+    desktop.answers['get-projects'] = () => [{ sessions: [{ sessionId: 's1', agentId: 'a3' }] }];
+    const word = async (live: object) => {
+      desktop.state.live = { s1: live };
+      const screen = await show(<AgentsScreen />);
+      return screen.container.queryAll((node) => String(node.props.accessibilityLabel).startsWith('Writer, ')).map((node) => String(node.props.accessibilityLabel).split(', ').at(-1));
+    };
+    expect(await word({ busy: true })).toEqual(['1 Working']);
+    expect(await word({ awaiting: { since: 1, until: 2, for: [{ kind: 'time', at: 2 }] } })).toEqual(['1 Awaiting']);
+    expect(await word({})).toEqual(['1 Open']);
+    desktop.state.live = {};
+  });
+
   it('orders them by name when asked, and searches names and what they are for, the archived too', async () => {
     editable();
     const screen = await show(<AgentsScreen />);

@@ -42,7 +42,7 @@ export interface RepoWiringDeps {
 export function createRepoIpc(deps: RepoWiringDeps) {
   const { ipcMain, dialog, wrappers, dbModule, projects, log, emit, getSetting, trustingNewFolders, late } = deps;
   const { guarded } = wrappers;
-  registerSchedules(ipcMain, { guarded }, () => ({ projects: late().scheduling, testCheck: late().testCheck }));
+  registerSchedules(ipcMain, wrappers, () => ({ projects: late().scheduling, testCheck: late().testCheck }));
   const vcs = wireVcs(ipcMain, { guarded }, { db: dbModule, git: projects, gitWatch: (dir: string) => gitGraphService.ensureRepoWatch(dir), send: emit, graph: gitGraphService });
   // The Git tab and the Git Graph tab, Mercurial's too.
   registerGit(ipcMain, wrappers, () => ({

@@ -8,7 +8,7 @@ import type { AgentCli, AgentDraft, AgentProfile } from '../../../../shared/src/
 import type { CatalogAgent } from '../../../../shared/src/agent-catalog';
 import type { AgentsImportItem } from '../../../common/ipc/agents-squads-api';
 import { previewOf, type ImportPlan } from '../agent-package-plan';
-import { newProfile, type CliPick } from '../new-profile';
+import { losesPermissions, newProfile, type CliPick } from '../new-profile';
 import type { AgentProfiles } from '../service';
 import type { KnownAgents } from '../squads/members';
 import { entryOfCatalog, entryOfProfile, sameWords, type AgentEntry, type EntrySkill } from './entry';
@@ -53,7 +53,7 @@ const isSameSkill = (a: EntrySkill, b: EntrySkill): boolean => a === b || (typeo
 
 const shippedAgent = (agents: AgentProfiles, id: string | null): CatalogAgent | null => (id !== null && agents.catalog.has(id) ? agents.catalog.agent(id) : null);
 
-function find(agents: AgentProfiles, known: KnownAgents, id: string): Found {
+export function findHere(agents: AgentProfiles, known: KnownAgents, id: string): Found {
   const ref = known.refOf(id);
   const profile = ref === null ? null : known.profileOf(ref);
   const shipped = shippedAgent(agents, profile ? profile.catalogId : ref);
@@ -102,6 +102,7 @@ function notesOf(entry: AgentEntry, found: Found, changes: Changes): string[] {
     [!now, 'It waits for your approval before it can start.'],
     [profile && now && changedIn([...LIMITS, 'archived'], entry, now).length, 'What it may do stays as you set it here.'],
     [isToApprove(entry, found, changes), 'Its words change: it waits for your approval before it starts again.'],
+    [profile && losesPermissions(profile, changes.draft), 'Its CLI changes, and the permissions you gave it are for the one it had: it waits for your approval before it starts again.'],
   ];
   return notes.flatMap(([isSo, note]) => (isSo ? [note] : []));
 }
@@ -110,7 +111,7 @@ function notesOf(entry: AgentEntry, found: Found, changes: Changes): string[] {
 const completed = ({ entry, unsaid }: ReadAgent, { now }: Found): AgentEntry => unsaid.reduce((whole, key) => ({ ...whole, [key]: now?.[key] ?? whole[key] }), entry);
 
 function planAgent(read: ReadAgent, agents: AgentProfiles, known: KnownAgents): PlannedAgent {
-  const found = find(agents, known, read.entry.id);
+  const found = findHere(agents, known, read.entry.id);
   const entry = completed(read, found);
   const changes = changesOf(entry, found);
   const status = statusOf(entry, found, changes);

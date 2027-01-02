@@ -10,7 +10,7 @@ import { fieldsOf } from '../../common/unknown-values';
 import { profileRows, sessionRows, type OpenSession, type SessionPage } from './figures';
 import type { CatalogAgent } from '../../../shared/src/agent-catalog';
 import type { AgentCatalog } from './catalog';
-import { copyOfProfile, freeSlug, newProfile, profileOfCatalog, templateOf, type CliPick, type NewProfile } from './new-profile';
+import { copyOfProfile, freeSlug, losesPermissions, newProfile, profileOfCatalog, templateOf, type CliPick, type NewProfile } from './new-profile';
 import type { AgentKnowledgeHub } from './knowledge';
 import { AgentSquads } from './squads/service';
 import type { SquadStore } from './squads/store';
@@ -223,7 +223,7 @@ export class AgentProfiles {
     const before = this.#existing(id);
     const after = this.update(id, draft, 'import');
     const isSaid = after.name === before.name && after.role === before.role && after.instructions === before.instructions;
-    const approved = isShipped || (before.approved && isSaid);
+    const approved = !losesPermissions(before, draft) && (isShipped || (before.approved && isSaid));
     if (approved !== after.approved) this.store.save({ ...after, approved });
     return { ...after, approved };
   }

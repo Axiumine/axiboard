@@ -21,8 +21,10 @@ import { createTerminalEntry, persistTerminalSession, showSession } from '../../
 import type { TerminalEntry } from '../../terminal/terminal-manager';
 import { encodeProjectPath, harnessLabel } from '../../ui/utils';
 import { replayHooks } from '../../terminal/replay-hooks';
+import { terminalOptions } from '../../terminal/terminal-options';
 import { reportError } from '../../app/report-error';
 import { projectHelpers } from '../projects/helpers-island';
+import type { OtherCli } from '../../../../shared/src/other-cli';
 import type { OpenTerminalAnswer } from '../../../common/ipc/types';
 
 /** A folder (or one of its tracks) a session starts in. */
@@ -30,6 +32,8 @@ export interface LaunchProject {
   projectPath: string;
   projectId?: string | null;
   trackId?: string | null;
+  /** What a terminal started there runs, when not the user's shell: a CLI the user added. */
+  otherCli?: OtherCli;
 }
 
 /** A session row as the sidebar keeps it (only what these helpers read or write). */
@@ -39,6 +43,7 @@ export interface LaunchSession {
   projectId?: string | null;
   trackId?: string | null;
   runtime?: string;
+  otherCli?: OtherCli;
   [key: string]: unknown;
 }
 
@@ -109,13 +114,7 @@ async function startRawTerminal(session: LaunchSession, entry: TerminalEntry): P
   const held = openSessions.get(sessionId) === entry;
   // A failed terminal started again is live from now: a click shows it instead of making another one.
   if (entry.closed) entry.closed = false;
-  const result = await answerOfStart(() =>
-    window.api.openTerminal(sessionId, projectPath, true, {
-      type: 'terminal',
-      projectId: session.projectId || null,
-      trackId: session.trackId || null,
-    }),
-  );
+  const result = await answerOfStart(() => window.api.openTerminal(sessionId, projectPath, true, terminalOptions(session)));
   replayHooks.endTerminalReplay(entry, result);
   if (held && openSessions.get(sessionId) !== entry) return startOfGoneTerminal(sessionId, result);
   if (!result.ok) {
@@ -164,11 +163,11 @@ export function getOpenRawTerminalSession(): OpenRawTerminalSessionFn {
   return openRawTerminalSessionCurrent;
 }
 
-/** A new terminal in the folder; resolves with its session id, or undefined when it did not start. */
+/** A new terminal in the folder, for a shell or for a CLI the user added; resolves with its session id, or undefined when it did not start. */
 export async function launchTerminalSession(project: LaunchProject, { show = true }: { show?: boolean } = {}): Promise<string | undefined> {
   const session: LaunchSession = {
     sessionId: window.crypto.randomUUID(),
-    summary: 'Terminal',
+    summary: project.otherCli?.name ?? 'Terminal',
     firstPrompt: '',
     projectPath: project.projectPath,
     name: null,
@@ -178,6 +177,7 @@ export async function launchTerminalSession(project: LaunchProject, { show = tru
     modified: new Date().toISOString(),
     created: new Date().toISOString(),
     type: 'terminal',
+    ...(project.otherCli && { otherCli: project.otherCli }),
   };
   // Started from a project or one of its tracks: the terminal belongs there,
   // so it shows in the project's list and not only in its own window.

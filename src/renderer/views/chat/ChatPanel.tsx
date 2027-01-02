@@ -3,6 +3,7 @@
 // The Chat of a session: its conversation and a composer to write in it
 // (chat-host.tsx mounts it in #chat-view). A port of the phone's chat.
 import { useEffect, useState } from 'react';
+import { AwaitingSentence } from '../../ui/AwaitingMark';
 import { QuietMark } from '../../ui/QuietMark';
 import { showChatSelectionMenu } from '../agent-profiles/ask-chat-menu';
 import { ChatComposer } from './ChatComposer';
@@ -57,6 +58,7 @@ export function ChatPanel({ sessionId, onOpenTerminal }: Readonly<{ sessionId: s
   return (
     <div className="chat-panel" data-session-id={sessionId} onContextMenu={(event) => showChatSelectionMenu(event, sessionId)}>
       <QuietMark sessionId={sessionId} className="chat-context" sentence />
+      <AwaitingSentence sessionId={sessionId} />
       <QuestionCardsContext.Provider value={questionCards}>
         <SessionKeysContext.Provider value={typeAnswer}>
           <CodeColours>

@@ -99,6 +99,7 @@ test('a form left as it is saves what the agent already has, permissions and all
   for (const [cli, permissions] of [
     ['claude', { permissionMode: 'plan', dangerouslySkipPermissions: false }],
     ['claude', { permissionMode: null, dangerouslySkipPermissions: true }],
+    ['claude', { permissionMode: 'default', dangerouslySkipPermissions: false }],
     ['codex', { codexSandbox: 'read-only', codexApproval: 'never', dangerouslySkipPermissions: false }],
     ['opencode', { dangerouslySkipPermissions: true }],
     ['claude', {}],
@@ -110,6 +111,19 @@ test('a form left as it is saves what the agent already has, permissions and all
     assert.equal(change.toolGroups, null);
     assert.equal(change.effort, cli === 'opencode' ? 'max' : '');
   }
+});
+
+test('no two choices of a field are the same one, and Manual and the main account are saved as picked', () => {
+  // 'default' is the id of the main Claude account (src/main/claude-accounts.ts), and the value of Manual.
+  const all = { ...sources, accounts: [{ id: 'default', dir: '/home', label: 'Main account', signedIn: true }, ...sources.accounts] };
+  for (const cli of ['claude', 'codex', 'opencode'] as const) {
+    for (const field of settingsFields(agent({ cli }), {}, all)) {
+      const ids = field.kind === 'choice' ? field.choices.map((choice) => choice.id) : [];
+      assert.deepEqual(ids, [...new Set(ids)], `${cli}: ${field.id}`);
+    }
+  }
+  assert.equal(changeOf(filled({ cli: 'claude' }, { 'claude:permissionMode': 'default' })).permissions?.permissionMode, 'default');
+  assert.equal(changeOf(filled({ cli: 'claude', claudeConfigDir: 'default' })).claudeConfigDir, 'default');
 });
 
 test('another CLI starts with no model, effort, account or permissions of the one before', () => {

@@ -55,19 +55,17 @@ function lastLinks(links: readonly Link[], idNow: ProjectSessions['idNow']): Lin
 export function planSessionsReader({ pendingDiffs, sessions, isArchived }: PlanSessionsDeps): SourceReader<PlanSessionsSource, 'now'> {
   return {
     kind: 'now',
-    events: ['project-plan-changed', 'projects-changed', ...OPEN_EVENTS],
+    events: ['project-plan-changed', 'projects-changed', 'session-awaiting', ...OPEN_EVENTS],
     async read({ id }, { ask }) {
       const [plan, { states, asking }] = await Promise.all([ask<ProjectPlan & { links?: Link[] }>('get-project-plan', id, { archive: true }), openStates(ask, { pendingDiffs, sessions })]);
       const textOf = itemOf(plan);
       const listed = lastLinks(plan.links ?? [], sessions.idNow)
         .filter(({ sessionId }) => sessions.isSession(sessionId) && !isArchived(sessionId))
-        .map((link): PlanSession => ({
-          sessionId: link.sessionId,
-          title: sessions.titleOf(link.sessionId),
-          state: stateOf(states.get(link.sessionId), asking.has(link.sessionId)),
-          item: textOf(link),
-          startedAt: Date.parse(link.at),
-        }))
+        .map((link): PlanSession => {
+          const live = states.get(link.sessionId);
+          const state = stateOf(live, asking.has(link.sessionId));
+          return { sessionId: link.sessionId, title: sessions.titleOf(link.sessionId), state, ...(state === 'open' && live?.awaiting && { isAwaiting: true }), item: textOf(link), startedAt: Date.parse(link.at) };
+        })
         .sort((a, b) => placeOf(a) - placeOf(b) || b.startedAt - a.startedAt);
       return { value: { sessions: listed.slice(0, LISTED), total: listed.length } };
     },

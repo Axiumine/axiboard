@@ -22,6 +22,7 @@ import { showPtyTitle } from '../../views/session-header/pty-title';
 import * as SessionViewModel from '../../../../shared/src/session-view-model';
 import { setActiveSession } from './core';
 import { destroySession, forgetPersistedTerminalSession, forgetTerminalHistory } from '../../terminal/terminal-manager';
+import { isAwaitingNow } from './awaiting-now';
 import { formatDate } from '../../ui/utils';
 import { dropChatDraft } from '../../views/chat/chat-drafts';
 import { projectHelpers } from '../../views/projects/helpers-island';
@@ -158,7 +159,7 @@ function dotState(sessionId: string): string {
   return app.activePtyIds.has(sessionId) ? 'running' : 'stopped';
 }
 
-/** The names of the five states, as the lists of sessions say them. */
+/** The names of the states, as the lists of sessions say them. */
 const STATE_NAMES = new Map<string, string>(SessionViewModel.STATUS_BUCKETS);
 
 let waitsFollowed: (() => void) | null = null;
@@ -175,6 +176,7 @@ function markCardState(sessionId: string, card: HTMLElement, status: HTMLElement
   const state = SessionViewModel.liveStateOf(sessionId, {
     needsInput: (id) => attentionSessions.has(id) || !!waitOf(id),
     isBusy: (id) => !!sessionBusyState.get(id),
+    isAwaiting: isAwaitingNow,
     isResponseReady: (id) => responseReadySessions.has(id),
     isRunning: (id) => app.activePtyIds.has(id),
   });

@@ -8,9 +8,11 @@ import { agentMenuRows, continueItem, menuAgents, needsDefaults, readDefaults } 
 import { openCatalog } from '../agent-profiles/catalog-actions';
 import { learnMenuItems } from '../agent-profiles/learn-menu';
 import { CATALOG_WORDS } from '../../../../shared/src/agents-catalog-list';
+import { otherClis } from '../../state/other-clis';
 import { hasSessionChanges } from '../../state/session-changes';
 import { ICONS, PICONS } from '../../ui/icons';
 import { maybe } from '../../../common/maybe';
+import { START_ONLY } from '../../../common/other-clis';
 import { present } from '../../../common/present';
 import { showSessionChanges } from '../session-changes/SessionChangesDialog';
 import type { MenuEntry, MenuItem } from '../../ui/menu-model';
@@ -46,6 +48,9 @@ export function terminalLaunchItems(project: PProject, target: LaunchTarget): Me
     onClick: () => E.launchTerminalSession({ ...target, projectPath }),
   }));
 }
+
+/** The CLIs the user added, which Axiboard only starts, in the folder of the launch. */
+const otherCliItems = (target: LaunchTarget): MenuItem[] => otherClis.get().map(({ id, name }) => ({ label: name, icon: ICONS.terminal(14), hint: START_ONLY, onClick: () => E.launchTerminalSession({ ...target, otherCli: { id, name } }) }));
 
 /**
  * A session with one Claude account or another, when the computer has more:
@@ -90,6 +95,7 @@ export function newSessionItems(project: PProject, track: PTrack | null): MenuIt
           })
         : [{ label: harnessLabel(cli), icon: harnessIcon(cli, 14, cliIconClass(cli)), onClick: () => start(cli) }],
     ),
+    ...otherCliItems(target),
     ...standIn('terminalLaunchItems', terminalLaunchItems)(project, target),
     { sep: true },
     ...menuClis().map((cli) => ({ label: `${harnessLabel(cli)}, configure…`, muted: true, onClick: () => E.showNewSessionDialog(target, cli) })),

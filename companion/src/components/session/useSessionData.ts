@@ -7,9 +7,11 @@ import { Alert } from 'react-native';
 import { lastUserTime, useTranscript } from '@/components/chat/useTranscript';
 import { useSeconds } from '@/components/session/useSeconds';
 import type { SessionView } from '@/projects/tabs';
+import { useMinute } from '@/projects/queries';
 import { elapsedLabel, sessionState } from '@/sessions/model';
 import { typeIn } from '@/sessions/type-in';
 import { onDesktopEvent, request, useConnection } from '@/store/connection';
+import { awaitingShort } from '@axiboard/shared/session-awaiting-text';
 
 /**
  * Everything a view of one session reads: the session, its live state, its
@@ -53,6 +55,8 @@ export function useSessionData(id: string, onIdChange?: (next: string) => void) 
   const now = useSeconds(state === 'busy');
   const since = live?.busySince ?? lastUserTime(transcript.items);
   const working = state === 'busy' && since ? elapsedLabel(now - since) : undefined;
+  const minute = useMinute();
+  const awaiting = live?.awaiting && awaitingShort(live.awaiting, Math.max(minute, live.awaiting.since));
   const diffs = useConnection((s) => s.diffs);
   const waiting = Object.values(diffs).filter((d) => d.sessionId === sessionId);
 
@@ -93,7 +97,7 @@ export function useSessionData(id: string, onIdChange?: (next: string) => void) 
     [sessionId, refreshLive],
   );
 
-  return { sessionId, session, isTerminal, state, running, track, transcript, working, waiting, send, launch, starting };
+  return { sessionId, session, isTerminal, state, running, track, transcript, working, awaiting, waiting, send, launch, starting };
 }
 
 export type SessionData = ReturnType<typeof useSessionData>;

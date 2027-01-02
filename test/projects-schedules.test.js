@@ -329,7 +329,7 @@ test('legacy omitted options preserve old defaults and invalid settings retry in
     const row = projects.listSchedules().find((s) => s.sourceFile === defaults.filePath);
     assert.equal(row.sessionConfig.claude.permissionMode, 'acceptEdits');
     assert.equal(row.sessionConfig.claude.allowedTools, 'Bash,Read,Write,Edit,Glob,Grep,WebFetch,WebSearch');
-    assert.equal(projects.listSchedules().find((s) => s.sourceFile === explicitDefault.filePath).sessionConfig.claude.permissionMode, null);
+    assert.equal(projects.listSchedules().find((s) => s.sourceFile === explicitDefault.filePath).sessionConfig.claude.permissionMode, 'default', 'Manual is a mode of its own');
     assert.ok(!t.db.getImportedScheduleFiles().includes(bad.filePath));
     bad.cli['permission-mode'] = 'plan';
     assert.equal(projects.importLegacySchedules([bad, defaults]), 1, 'fixed files can be retried');

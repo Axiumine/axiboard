@@ -104,11 +104,11 @@ function placesAround({ real: cwd, isAway }: Cwd, own: Place, attached: readonly
   return around.length || isAway || isInside(cwd, own.real) ? around : ownerOf(cwd, attached);
 }
 
-/** Agents only: a plain terminal would lose its shell. */
+/** Agents only: a plain terminal would lose its shell. One that waits for others with a call still open would lose the call: it counts as busy. */
 function runningIn({ open, root, titleOf }: RestartQuestion): Running[] {
-  return open.flatMap(({ id, session: { exited, isPlainTerminal, projectPath, runtime, _openedAt: startedAt, _cliBusy, _subagentsBusy } }) => {
+  return open.flatMap(({ id, session: { exited, isPlainTerminal, projectPath, runtime, _openedAt: startedAt, _cliBusy, _subagentsBusy, _awaiting } }) => {
     if (exited || isPlainTerminal || !startedAt) return [];
-    return [{ sessionId: id, title: titleOf(id), startedAt, busy: !!_cliBusy || !!_subagentsBusy, cwd: projectPath || root, isOpenCode: runtime === 'opencode' }];
+    return [{ sessionId: id, title: titleOf(id), startedAt, busy: !!_cliBusy || !!_subagentsBusy || !!_awaiting, cwd: projectPath || root, isOpenCode: runtime === 'opencode' }];
   });
 }
 

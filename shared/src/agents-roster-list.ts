@@ -37,12 +37,14 @@ function agentSubLine({ model, effort, figures }: Pick<AgentProfileRow, 'model' 
 type AgentStateTone = 'done' | 'snoozed' | 'active' | '';
 
 /** What it is doing now, as the chip beside its name says. */
-function agentStateOf(agent: Pick<AgentProfile, 'status' | 'approved'>, row: Pick<AgentProfileRow, 'figures'> | undefined, isBusy: boolean): { text: string; tone: AgentStateTone } {
+function agentStateOf(agent: Pick<AgentProfile, 'status' | 'approved'>, row: Pick<AgentProfileRow, 'figures'> | undefined, isBusy: boolean, isAwaiting = false): { text: string; tone: AgentStateTone } {
   if (agent.status === 'archived') return { text: 'Archived', tone: 'done' };
   if (!agent.approved) return { text: 'Not approved', tone: 'snoozed' };
   if (row?.figures.attention) return { text: 'Needs you', tone: 'snoozed' };
   if (!row?.figures.running) return { text: 'Ready', tone: '' };
-  return isBusy ? { text: 'Working', tone: 'active' } : { text: 'Idle', tone: '' };
+  if (isBusy) return { text: 'Working', tone: 'active' };
+  // One of its sessions waits for others, a time, checks or a file, and goes on by itself.
+  return { text: isAwaiting ? 'Awaiting' : 'Idle', tone: '' };
 }
 
 const deleteAgentQuestion = (name: string): string => `Delete the agent "${name}"?\n\nIts instructions, memory, skills and actions are deleted. Its past sessions stay readable, and its scheduled tasks are paused.`;

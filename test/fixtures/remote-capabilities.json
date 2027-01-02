@@ -1075,7 +1075,7 @@
  },
  "get-session-states": {
   "params": 0,
-  "kind": "channel"
+  "kind": "run"
  },
  "get-sessions-later": {
   "params": 0,

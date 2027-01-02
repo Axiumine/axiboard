@@ -107,18 +107,23 @@ export function maskSecretsOnly(text: string): Masked {
   return { text: out, removed };
 }
 
-export function maskForPackage(text: string, folders: readonly KnownFolder[]): Masked {
+/** Everything but the secrets: tokens of Axiboard, addresses of the tailnet, folders of this computer, ids and email addresses. */
+export function maskPlaces(text: string, folders: readonly KnownFolder[]): Masked {
   const counts = new Map<string, number>();
   const count = (what: string, times: number): void => {
     if (times > 0) counts.set(what, (counts.get(what) ?? 0) + times);
   };
-  const secrets = maskSecrets(text);
-  count('secret or private key', secrets.masked);
   // Before the rules: the one for /Users would stop 'C:/Users/Jane Doe' at the space.
-  let out = maskWindowsHomes(maskFolders(secrets.text, folders, count), count);
+  let out = maskWindowsHomes(maskFolders(text, folders, count), count);
   for (const { what, find, put } of RULES) {
     count(what, [...out.matchAll(find)].length);
     out = out.replace(find, put);
   }
   return { text: out, removed: [...counts].map(([what, times]) => ({ what, count: times })) };
+}
+
+export function maskForPackage(text: string, folders: readonly KnownFolder[]): Masked {
+  const secrets = maskSecrets(text);
+  const { text: out, removed } = maskPlaces(secrets.text, folders);
+  return { text: out, removed: [...(secrets.masked ? [{ what: 'secret or private key', count: secrets.masked }] : []), ...removed] };
 }

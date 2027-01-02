@@ -108,9 +108,13 @@ test('a quit shuts down what runs: the servers, the watchers, the tasks and the 
   ctx.fakes.hc.engine.close = () => {
     throw new Error('already closed');
   };
+  /** @type {typeof import('../../src/main/usage-source')} */
+  const { usageSource } = require(h.src('usage-source.ts'));
+  usageSource().onKill(() => killed.push('usage'));
   const event = quit(ctx);
   assert.equal(event.prevented, false);
-  assert.deepEqual(killed, ['closed', 'running']);
+  assert.deepEqual(killed, ['closed', 'usage', 'running']);
+  assert.throws(() => usageSource());
   assert.deepEqual(cleared.sort(), ['h-broken', 'h-closed', 'h-running']);
   assert.equal(ctx.fakes.control.stops, 1);
   assert.equal(ctx.fakes.cbm.stopped, 1);

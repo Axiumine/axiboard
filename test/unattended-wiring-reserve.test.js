@@ -33,7 +33,7 @@ test("the usage read is of the account the start names, else the project's, else
   h.profiles.a = agentOf({ claudeConfigDir: 'acc-other' });
   await quotaReserve.held('claude', null, { agentId: 'a', bySession: true });
   assert.equal(outside.accountsRead.length, 4);
-  assert.equal(outside.accountsRead[3], null, "a session's work is not on the agent's account");
+  assert.equal(outside.accountsRead[3], undefined, "a session's work is not on the agent's account");
   await quotaReserve.held('claude', null, { agentId: 'gone' });
 });
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The fourth step: Axiboard Mobile. The access is off until the user turns it on; then a code to scan is there at once.
+// The fifth step: Axiboard Mobile. The access is off until the user turns it on; then a code to scan is there at once.
 import * as React from 'react';
 import { describeAccess } from '../remote-access/RemoteAccess';
 import type { Status } from '../remote-access/RemoteAccess';

@@ -24,7 +24,7 @@ interface OpenSession {
 /** The legacy page module session-config (UMD, still JavaScript): what is used here. */
 interface SessionConfigModule {
   FIELDS: Record<string, unknown>;
-  fieldsFor(runtime: string): Array<{ key: string }>;
+  fieldsFor(runtime: string): Array<{ key: string; newOnly?: boolean }>;
   own(values: unknown, key: string): boolean;
   resolveOptions(runtime: string, defaults: unknown, overrides: unknown): SessionOptions;
 }
@@ -111,12 +111,30 @@ function applyTrusted(options: SessionOptions, trusted: TrustedLaunch | null, is
   if (renewTrust) options.renewTrust = true;
 }
 
+/** Every option any CLI reads. */
+const allFields = (sessionConfig: SessionConfigModule): ReturnType<SessionConfigModule['fieldsFor']> => Object.keys(sessionConfig.FIELDS).flatMap((runtime) => sessionConfig.fieldsFor(runtime));
+
 /** The folder's defaults for every option any CLI reads, as the window resolves them. */
 function folderDefaults(deps: SessionLauncherDeps, projectPath: string): SessionOptions {
   const { sessionConfig } = deps;
   const effective = deps.effectiveSettings(projectPath) || {};
-  const keys = new Set(Object.keys(sessionConfig.FIELDS).flatMap((runtime) => sessionConfig.fieldsFor(runtime).map((field) => field.key)));
+  const keys = new Set(allFields(sessionConfig).map((field) => field.key));
   return Object.fromEntries([...keys].filter((key) => sessionConfig.own(effective, key)).map((key) => [key, effective[key]]));
+}
+
+/** What lifts every check. Never taken from the folder for what a client left out: its form showed the CLI's own default. */
+const WIDEST: SessionOptions = { permissionMode: 'bypassPermissions', codexSandbox: 'danger-full-access', dangerouslySkipPermissions: true };
+
+/**
+ * The options a client sent, and the folder's for what it left out: one that could not read them sends few or none, and
+ * the session would start without the folder's permission mode. What was sent stays, null too. A conversation that goes
+ * on takes nothing that is read only when one starts (newOnly). With no options at all, all is as the folder says.
+ */
+function overFolder(deps: SessionLauncherDeps, sent: SessionOptions | undefined, projectPath: string, goesOn: boolean): SessionOptions {
+  const folder = folderDefaults(deps, projectPath);
+  if (!sent) return folder;
+  const left = new Set(goesOn ? allFields(deps.sessionConfig).flatMap(({ key, newOnly }) => (newOnly ? [key] : [])) : []);
+  return { ...Object.fromEntries(Object.entries(folder).filter(([key, value]) => !left.has(key) && WIDEST[key] !== value)), ...sent };
 }
 
 /** An unset choice is said as '', null or nothing. */
@@ -162,7 +180,7 @@ function goingOn(deps: SessionLauncherDeps, spec: LaunchSpec): Planned {
   // As after a program that never started, or a plain terminal: there is no transcript to go on from.
   if (!row || spec.sessionId === undefined) return { result: { error: NOTHING_SAVED } };
   const projectPath = row.projectPath;
-  const options = { ...(spec.options || folderDefaults(deps, projectPath)) };
+  const options = overFolder(deps, spec.options, projectPath, true);
   if (row.runtime) options.runtime = row.runtime;
   if (spec.mode === 'resume') {
     if (isRunning(deps.activeSessions, spec.sessionId)) return { result: { sessionId: spec.sessionId, alreadyRunning: true } };
@@ -172,10 +190,10 @@ function goingOn(deps: SessionLauncherDeps, spec: LaunchSpec): Planned {
   return { sessionId: crypto.randomUUID(), projectPath, isNew: true, options };
 }
 
-/** A session of an agent goes over the folder's options, and runs on the agent's CLI when none is named. */
+/** A session of an agent goes over the folder's options, and runs on the agent's CLI when none is named. A task's options are whole. */
 function withRuntime(deps: SessionLauncherDeps, spec: LaunchSpec, projectPath: string): SessionOptions {
   const agent = spec.options?.['agentProfileId'];
-  if (typeof agent !== 'string' || !agent) return { ...(spec.options || folderDefaults(deps, projectPath)), runtime: spec.runtime || 'claude' };
+  if (typeof agent !== 'string' || !agent) return { ...((spec.scheduleId && spec.options) || overFolder(deps, spec.options, projectPath, false)), runtime: spec.runtime || 'claude' };
   return { ...folderDefaults(deps, projectPath), ...spec.options, runtime: spec.runtime || agentCliOf(agent) || 'claude' };
 }
 

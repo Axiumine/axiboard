@@ -7,7 +7,7 @@ import type { CostSource, QuotaPart, QuotaSource, QuotaWindow } from '../../../.
 import { messageOf } from '../../../common/unknown-values';
 import type { WeekCostAnswer } from '../../activity/summary';
 import { withBilling, type BillingOf } from '../billing';
-import { claudeWindows, codexWindows, planAnswer } from '../plan-quota';
+import { claudeWindows, codexWindows } from '../plan-quota';
 import { SourceError, type Answered, type OverviewProject, type SourceReader } from '../reading';
 
 export interface CostDeps {
@@ -36,7 +36,7 @@ export interface QuotaDeps {
   billingOf: BillingOf;
   accountOf: (project: OverviewProject) => string;
   accounts: { ids: () => string[]; label: (account: string) => string; configDir: (account: string) => string | null };
-  /** What the endpoints said last, asked again only when nobody did for a while (usage-cache.ts). */
+  /** What the CLIs said last, asked again only when nobody did for a while; they reject with why, in words for the user (usage-cache.ts). */
   claudeUsage: (configDir: string | null) => Promise<unknown>;
   codexUsage: () => Promise<unknown>;
 }
@@ -46,16 +46,15 @@ const QUOTA_MS = 5 * 60_000;
 
 interface Plan {
   cli: QuotaPart['cli'];
-  name: string;
   ask: () => Promise<unknown>;
   windowsIn: (answer: unknown) => QuotaWindow[];
 }
 
-async function readPlan({ cli, name, ask, windowsIn }: Plan, now: number): Promise<{ part: QuotaPart; failure?: SourceError }> {
+async function readPlan({ cli, ask, windowsIn }: Plan): Promise<{ part: QuotaPart; failure?: SourceError }> {
   try {
-    return { part: { cli, windows: windowsIn(planAnswer(name, await ask(), now)) } };
+    return { part: { cli, windows: windowsIn(await ask()) } };
   } catch (error) {
-    const failure = error instanceof SourceError ? error : new SourceError(`${name}: ${messageOf(error)}`);
+    const failure = new SourceError(messageOf(error));
     return { part: { cli, windows: [], failed: failure.message }, failure };
   }
 }
@@ -66,8 +65,8 @@ export function quotaReader(deps: QuotaDeps): SourceReader<QuotaSource, 'network
 
   async function plansOf(project: OverviewProject, account: string): Promise<Plan[]> {
     const plans: Plan[] = [
-      { cli: 'claude', name: 'Claude Code', ask: () => claudeUsage(accounts.configDir(account)), windowsIn: claudeWindows },
-      { cli: 'codex', name: 'Codex', ask: codexUsage, windowsIn: codexWindows },
+      { cli: 'claude', ask: () => claudeUsage(accounts.configDir(account)), windowsIn: claudeWindows },
+      { cli: 'codex', ask: codexUsage, windowsIn: codexWindows },
     ];
     const billings = await Promise.all(plans.map(({ cli }) => billingOf(cli, project)));
     return plans.filter(({ cli }, index) => isEnabled(cli) && billings[index] === 'plan');
@@ -77,9 +76,9 @@ export function quotaReader(deps: QuotaDeps): SourceReader<QuotaSource, 'network
     kind: 'network',
     maxAge: QUOTA_MS,
     events: ['harnesses-changed', 'claude-accounts-changed'],
-    async read(project, { now }): Promise<Answered<QuotaSource>> {
+    async read(project): Promise<Answered<QuotaSource>> {
       const account = accountOf(project);
-      const read = await Promise.all((await plansOf(project, account)).map((plan) => readPlan(plan, now())));
+      const read = await Promise.all((await plansOf(project, account)).map(readPlan));
       const failures = read.flatMap(({ failure }) => failure ?? []);
       // None answered: that is the source that cannot be read, and what it said before stays on screen with its time.
       const first = failures.at(0);

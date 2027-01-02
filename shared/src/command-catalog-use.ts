@@ -7,15 +7,16 @@
 
 import { terminalSend } from './attachment-paste';
 import { cliLabel } from './command-catalog-model';
+import { isShell } from './other-cli';
 import type { CatalogTab, CommandBadge, CommandCatalog, CommandDoc, SkillUse } from './command-catalog-model';
 
 /** By entry id: the use of a skill or command of the user's. */
 type CatalogUsage = Readonly<Record<string, { used?: SkillUse }>>;
 
-/** Does a session have a catalog: its CLI has one, or a plain terminal while any CLI has. */
-function hasCommandCatalog(clis: readonly string[], session: { type?: string | null; runtime?: string | null } | null | undefined): boolean {
+/** Does a session have a catalog: its CLI has one, or a shell while any CLI has; a CLI the user added has none. */
+function hasCommandCatalog(clis: readonly string[], session: { type?: string | null; runtime?: string | null; otherCli?: unknown } | null | undefined): boolean {
   if (!session || !clis.length) return false;
-  if (session.type === 'terminal') return true;
+  if (session.type === 'terminal') return isShell(session);
   return clis.includes(session.runtime || 'claude');
 }
 

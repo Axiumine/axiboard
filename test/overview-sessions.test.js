@@ -187,6 +187,7 @@ test('what waits in every project, each with the one it is of, and what a permis
 test('the open sessions: what each is and does, since when it works, and whether it asks', async () => {
   const context = { percent: 40 };
   const quiet = { since: 5 };
+  const awaiting = { since: 5, until: 6, for: [] };
   const open = [
     { id: 'works', session: { projectPath: ROOT, runtime: 'codex', _workingSince: 7 } },
     { id: 'agents', session: { projectPath: ROOT, _workingSince: 8 } },
@@ -198,7 +199,7 @@ test('the open sessions: what each is and does, since when it works, and whether
   ];
   const world = worldOf(
     {
-      'get-session-states': [state('works', { busy: true, context, quiet, other: 'left out' }), state('agents', { subagents: true }), state('asks', { attention: true }), state('new-shell'), state('new'), state('ended', { busy: true, exited: true })],
+      'get-session-states': [state('works', { busy: true, context, quiet, awaiting, other: 'left out' }), state('agents', { subagents: true }), state('asks', { attention: true }), state('new-shell'), state('new'), state('ended', { busy: true, exited: true })],
       'get-open-questions': [question('ended')],
     },
     { open },
@@ -215,7 +216,7 @@ test('the open sessions: what each is and does, since when it works, and whether
       ['ended', 'T ended', false, undefined],
     ],
   );
-  assert.deepEqual(sessions[0], { session: { sessionId: 'works', projectPath: ROOT, runtime: 'codex', type: 'cli' }, live: { busy: true, attention: false, exited: false, starting: false, subagents: false, context, quiet }, title: 'T works', asks: false, workingSince: 7 });
+  assert.deepEqual(sessions[0], { session: { sessionId: 'works', projectPath: ROOT, runtime: 'codex', type: 'cli' }, live: { busy: true, attention: false, exited: false, starting: false, subagents: false, context, quiet, awaiting }, title: 'T works', asks: false, workingSince: 7 });
   assert.deepEqual([sessions[2].session, sessions[3].session.type], [{ sessionId: 'asks', projectPath: '', runtime: null, type: 'cli' }, 'terminal']);
   assert.deepEqual([...(await openStates(world.ask, world)).asking], ['ended', 'asks']);
 });

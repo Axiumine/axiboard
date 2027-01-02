@@ -35,7 +35,7 @@ import { openSessionFromTabs } from '@/projects/open-session';
 import { useSessionMemory } from '@/processes/session-memory';
 import { useMinute, useProjectTree } from '@/projects/queries';
 import { launchIndex, launchLabel } from '@/sessions/launches';
-import { rowState, type Session } from '@/sessions/model';
+import { rowState, shownState, type Session } from '@/sessions/model';
 import { isLive, projectSearchResults, runningAmong } from '@/sessions/search-stop';
 import { useSessionSearch } from '@/sessions/useSessionSearch';
 import { request, useCapability, useConnection } from '@/store/connection';
@@ -219,7 +219,7 @@ export default function ProjectsScreen() {
             session={item.session}
             project={item.project}
             here={item.session.sessionId === selected}
-            state={rowState(item.session.sessionId, live[item.session.sessionId], notices)}
+            state={shownState(item.session.sessionId, live[item.session.sessionId], notices)}
             showTrack={item.showTrack}
             archived={item.archived}
             ram={memory.get(item.session.sessionId)}
@@ -250,7 +250,7 @@ export default function ProjectsScreen() {
           <View style={[styles.nested, item.session.sessionId === selected && styles.here]}>
             <SessionRow
               session={item.session}
-              state={rowState(item.session.sessionId, live[item.session.sessionId], notices)}
+              state={shownState(item.session.sessionId, live[item.session.sessionId], notices)}
               ram={memory.get(item.session.sessionId)}
               onPress={(session) => openSession(session, item.project)}
               onLongPress={setActionsFor}

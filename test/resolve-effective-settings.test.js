@@ -29,7 +29,7 @@ test('project scope overrides global, which overrides defaults', () => {
 });
 
 test('a project can narrow permissionMode back to Default over a global mode', () => {
-  // The settings panel saves the "Default (none)" option as `value || null`, so
+  // The settings panel saves "Claude Code's own setting" as `value || null`, so
   // an explicit null means "pass no --permission-mode flag". Claude's own
   // configuration still applies. It must beat a broader-scope mode.
   const effective = resolveEffectiveSettings(DEFAULTS, { permissionMode: 'bypassPermissions' }, { permissionMode: null });

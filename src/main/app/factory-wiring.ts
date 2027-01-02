@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The software factory, put together from what main.ts has (its database, projects, notification centre, session launcher
-// and shell helpers) and the outside world it reaches (git, gh, the usage endpoint, the shell). Builds the store, the job
+// and shell helpers) and the outside world it reaches (git, gh, the usage of the CLIs, the shell). Builds the store, the job
 // files, the runners and the engine, registers what the Factory tab asks (factory/ipc.ts), tells the engine when a plan
 // changes, and gives back what main.ts starts and stops.
 import { randomUUID } from 'node:crypto';
@@ -13,7 +13,7 @@ import { FINAL_STAGES } from '../../common/factory/transitions';
 import type { FactoryJob, ProviderStatus } from '../../common/factory/types';
 import { appSecrets } from './app-secrets';
 import { createAwake, electronBlocker } from './factory-awake';
-import { codexHome, fetchUsage as fetchCodexUsage, getAuthMode } from '../codex-auth';
+import { codexHome, getAuthMode } from '../codex-auth';
 import { findBinary } from '../find-binary';
 import { baseRefFor } from '../factory/engine-core';
 import { createFactoryEngine } from '../factory/engine';
@@ -44,7 +44,7 @@ import type { IpcMainLike } from '../ipc/handler-types';
 import { repoArg, run as runGh, targetFor } from '../pull-requests';
 import { bindRemoteFactory } from '../remote-factory';
 import { runAtLowPriority } from '../low-priority';
-import { claudeUsage } from '../usage-cache';
+import { claudeUsage, codexUsage } from '../usage-cache';
 import { createOpenCodeService, systemFetch } from './factory-opencode';
 import { appendLog, configDirOf, createClaudeFinder, createCodexEnvOf, createCodexFinder, createGateRunner, createGitLayoutOf, createLaunchFor, createSandboxOf, createSetup, createShots, readFile, realpath, writeFile } from './factory-launch';
 import type { FactoryIo, FactoryWiringDeps } from './factory-wiring-types';
@@ -59,9 +59,9 @@ const REAL_IO: FactoryIo = {
   gh: runGh,
   targetFor,
   repoArg,
-  // The status bar's cache (usage-cache.ts): the endpoint is asked once for each account every minute, whoever asks.
+  // The status bar's answers (usage-cache.ts): a CLI is asked every five minutes at most, whoever asks.
   fetchUsage: claudeUsage.raw,
-  fetchCodexUsage,
+  fetchCodexUsage: codexUsage.raw,
   codexAuthMode: getAuthMode,
   codexHome,
   platform: process.platform,

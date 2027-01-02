@@ -55,6 +55,18 @@ async function restartOf(root, folders, open) {
 }
 const staleIds = async (...args) => (await restartOf(...args)).sessions.map(({ sessionId }) => sessionId);
 
+test('a session that waits for others counts as busy: a restart would end what it waits with', async () => {
+  const root = folder('waits', AFTER);
+  const open = [session('waiter', root, { _awaiting: { since: 1, until: 2, for: [] } }), session('done', root)];
+  assert.deepEqual(
+    (await restartOf(root, [], open)).sessions.map(({ sessionId, busy }) => [sessionId, busy]),
+    [
+      ['waiter', true],
+      ['done', false],
+    ],
+  );
+});
+
 test('a session is to be restarted when a local.sh that it loaded changed after it started', async () => {
   const [root, api, web, away] = [folder('own', BEFORE), folder('api', AFTER), folder('web', BEFORE), folder('away')];
   const folders = [attached(api), attached(web)];

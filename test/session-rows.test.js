@@ -5,7 +5,7 @@ const { describe, it, test } = require('node:test');
 const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
 
-const { applyLiveEvent, canFork, cleanDisplayName, cliLabel, elapsedLabel, liveFromStates, noticesFrom, relativeTime, rowState, runtimeLabel, sessionState, sessionSubtitle, sessionTitle, shortProjectPath } = require(srcPaths.file('shared/src/session-rows'));
+const { applyLiveEvent, canFork, cleanDisplayName, cliLabel, elapsedLabel, liveFromStates, noticesFrom, relativeTime, rowState, runtimeLabel, sessionState, sessionSubtitle, sessionTitle, shortProjectPath, shownState } = require(srcPaths.file('shared/src/session-rows'));
 
 const now = Date.parse('2026-11-01T15:00:00Z');
 const at = (minutesAgo) => new Date(now - minutesAgo * 60000).toISOString();
@@ -257,6 +257,56 @@ test('a session that went quiet says since when, until it is heard again or ends
   live = applyLiveEvent(liveFromStates([{ sessionId: 's1' }]), 'session-quiet', ['s1', quiet]);
   assert.deepEqual(live.s1.quiet, quiet);
   assert.equal(Object.hasOwn(applyLiveEvent(live, 'session-quiet', ['s1', null]).s1, 'quiet'), false);
+});
+
+const awaiting = { since: 1, until: 9, for: [{ kind: 'session', sessionId: 's9', title: 'Fix the cart' }] };
+const background = { count: 2, since: 3 };
+const quietNotices = { ready: new Set(), attention: new Set() };
+
+test('a session says what it awaits and what it runs in the background, until the computer takes them back or it ends', () => {
+  const read = liveFromStates([
+    { sessionId: 's1', awaiting, background: { ...background, titles: ['npm run dev'] } },
+    { sessionId: 's2', awaiting: { since: 1, for: [] }, background: { count: 'x' } },
+    { sessionId: 's3', awaiting: { ...awaiting, for: ['x', { kind: 'later' }] } },
+  ]);
+  assert.deepEqual([read.s1.awaiting, read.s1.background], [awaiting, background]);
+  assert.deepEqual([read.s2.awaiting, read.s2.background], [undefined, undefined]);
+  assert.deepEqual(read.s3.awaiting.for, [{ kind: 'later' }], 'a kind of thing not known here is kept');
+  assert.deepEqual(applyLiveEvent({}, 'session-awaiting', ['s1', awaiting, null]), {});
+  let live = applyLiveEvent(liveFromStates([{ sessionId: 's1' }]), 'session-awaiting', ['s1', awaiting, background]);
+  assert.deepEqual([live.s1.awaiting, live.s1.background], [awaiting, background]);
+  const ended = applyLiveEvent(live, 'process-exited', ['s1']);
+  assert.deepEqual([ended.s1.awaiting, ended.s1.background], [undefined, undefined]);
+  live = applyLiveEvent(live, 'session-awaiting', ['s1', null, null]);
+  assert.equal(Object.hasOwn(live.s1, 'awaiting') || Object.hasOwn(live.s1, 'background'), false);
+});
+
+test('a session awaits only when it neither works, asks nor is over, and comes before unread', () => {
+  const state = (row, notices = quietNotices) => shownState('s1', liveFromStates([{ sessionId: 's1', awaiting, ...row }]).s1, notices);
+  assert.equal(state({}), 'awaiting');
+  assert.equal(state({}, { ...quietNotices, ready: new Set(['s1']) }), 'awaiting');
+  assert.equal(state({}, { ...quietNotices, attention: new Set(['s1']) }), 'attention');
+  assert.equal(state({ attention: true }), 'attention');
+  assert.equal(state({ busy: true }), 'busy');
+  assert.equal(state({ subagents: 1 }), 'subagent');
+  assert.equal(state({ exited: true }), 'idle');
+  assert.equal(state({ awaiting: null }), 'running');
+  assert.equal(shownState('s1', undefined, quietNotices), 'idle');
+});
+
+test('a phone that does not know the state reads the session as before', () => {
+  const plain = liveFromStates([{ sessionId: 's1' }]);
+  const told = applyLiveEvent(plain, 'session-awaiting', ['s1', awaiting, background]);
+  const unread = { ...quietNotices, ready: new Set(['s1']) };
+  assert.equal(rowState('s1', told.s1, quietNotices), rowState('s1', plain.s1, quietNotices));
+  assert.equal(rowState('s1', told.s1, unread), 'unread');
+  assert.equal(sessionState(told.s1), 'running');
+});
+
+test('the line under a title says what the session awaits, and only while nothing else goes on', () => {
+  const session = { type: 'claude', projectPath: '/w/app' };
+  assert.equal(sessionSubtitle(session, { state: 'running', awaiting: 'Awaiting 3 sessions · 12m' }), 'Claude · app · Awaiting 3 sessions · 12m');
+  assert.equal(sessionSubtitle(session, { state: 'busy', awaiting: 'Awaiting 3 sessions · 12m' }), 'Claude · app · working');
 });
 
 test('a session takes another id only when it is known and the new one is a text', () => {

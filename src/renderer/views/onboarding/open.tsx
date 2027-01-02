@@ -10,8 +10,8 @@ import { Onboarding } from './Onboarding';
 
 let isOpen = false;
 
-/** One at a time. Closed, they are not shown by themselves any more. */
-export async function openFirstSteps(steps: FirstSteps): Promise<void> {
+/** One at a time. Closed, they are not shown by themselves any more. `isFirstTime`: they open by themselves, which is the only time a permission mode is suggested. */
+export async function openFirstSteps(steps: FirstSteps, isFirstTime = false): Promise<void> {
   if (isOpen) return;
   isOpen = true;
   const saved = fieldsOf(await window.api.getSetting('global'));
@@ -20,6 +20,7 @@ export async function openFirstSteps(steps: FirstSteps): Promise<void> {
       <Onboarding
         steps={steps}
         saved={saved}
+        isFirstTime={isFirstTime}
         close={() => {
           if (!isOpen) return;
           isOpen = false;
@@ -41,6 +42,6 @@ async function hasDictation(): Promise<boolean> {
 export async function showFirstSteps(): Promise<void> {
   const steps = await optionalApi()?.getFirstSteps?.();
   if (!steps) return;
-  if (steps === 'all' || (await hasDictation())) await openFirstSteps(steps);
+  if (steps === 'all' || (await hasDictation())) await openFirstSteps(steps, true);
   else await window.api.endFirstSteps();
 }

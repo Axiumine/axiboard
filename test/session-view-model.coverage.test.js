@@ -187,6 +187,14 @@ test('liveStateOf orders attention, working, ready, idle, stopped', () => {
   );
 });
 
+test('liveStateOf puts what a session awaits after its work and before unread, and only while it runs', () => {
+  const ctx = { ...ctxFor(), isAwaiting: () => true };
+  assert.deepEqual(
+    ['run-attn', 'run-busy', 'run-ready', 'run-idle', 'closed'].map((id) => M.liveStateOf(id, ctx)),
+    ['attention', 'working', 'awaiting', 'awaiting', 'stopped'],
+  );
+});
+
 test('passesStatusAndPin and passesFilters combine every filter', () => {
   const ctx = ctxFor();
   const s = (over = {}) => ({ sessionId: 'run-1', modified: new Date(NOW).toISOString(), ...over });

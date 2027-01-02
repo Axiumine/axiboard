@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The types of factory-wiring.ts: what main.ts hands over (its own state, by name) and the outside world the factory
-// reaches through (git, gh, the usage endpoint, the shell), which the tests replace.
+// reaches through (git, gh, the usage of the CLIs, the shell), which the tests replace.
 import type Database from 'better-sqlite3';
 import type { PowerSaveBlocker } from 'electron';
 import type { Sink } from '../broadcast';
@@ -61,9 +61,9 @@ export interface FactoryIo {
   gh: Parameters<typeof createGithub>[0];
   targetFor: typeof targetFor;
   repoArg: typeof repoArg;
-  /** claude-auth.ts fetchUsage. */
-  fetchUsage: (configDir: string | null) => Promise<unknown>;
-  /** codex-auth.ts fetchUsage: the usage of the ChatGPT account Codex is logged in with (null when it cannot be read). */
+  /** usage-cache.ts: the usage of a Claude account. */
+  fetchUsage: (configDir?: string | null) => Promise<unknown>;
+  /** usage-cache.ts: the usage of the ChatGPT account Codex is logged in with. */
   fetchCodexUsage: () => Promise<unknown>;
   /** codex-auth.ts getAuthMode: how Codex is logged in. */
   codexAuthMode: () => 'chatgpt' | 'apikey' | null;

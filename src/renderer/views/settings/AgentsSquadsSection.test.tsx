@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 vi.mock('../agent-profiles/agents-page', () => ({ openAgentPage: vi.fn() }));
+vi.mock('../agent-profiles/RepositoryShareDialog', () => ({ openRepositoryShare: vi.fn() }));
 
 import { agent, agentRow, catalogAgent, catalogList, fakeApi, squadRow, type FakeApi } from '../../../../testing/agent-page-kit';
 import { must } from '../../../../testing/must';
@@ -14,6 +15,7 @@ import { closeContextMenu } from '../../ui/context-menu';
 import { openAgentPage } from '../agent-profiles/agents-page';
 import { agentsData } from '../agent-profiles/agents-view-state';
 import { agentCatalog } from '../agent-profiles/catalog-state';
+import { openRepositoryShare } from '../agent-profiles/RepositoryShareDialog';
 import { squadsData } from '../agent-profiles/squads-store';
 import { AgentsSquadsSection } from './AgentsSquadsSection';
 import { changedAgents } from './agents-changed';
@@ -128,6 +130,24 @@ test('the menu of a squad duplicates it, copies its JSON, deletes it, and restor
   expect(fake('deleteAgentSquad')).toHaveBeenCalledWith('mine');
   await user.click(button('More for Figures squad'));
   expect(entries()).toEqual(['Duplicate', 'Copy JSON', 'Delete…']);
+});
+
+test('an agent of the user’s and a squad that is not as Axiboard brings it can be shared in a repository', async () => {
+  await open();
+  await choose('My squad', 'Share in a repository…');
+  expect(openRepositoryShare).toHaveBeenLastCalledWith({ what: 'squad', id: 'mine', name: 'My squad' }, { opener: button('More for My squad') });
+  await choose('Changed squad', 'Share in a repository…');
+  expect(openRepositoryShare).toHaveBeenLastCalledWith({ what: 'squad', id: 'changed-squad', name: 'Changed squad' }, { opener: button('More for Changed squad') });
+  await choose('My agent', 'Share in a repository…');
+  expect(openRepositoryShare).toHaveBeenLastCalledWith({ what: 'agent', id: 'a1', name: 'My agent' }, { opener: button('More for My agent') });
+  await user.click(button('More for Financial Analyst'));
+  expect(entries()).not.toContain('Share in a repository…');
+});
+
+test('the repositories are between the agents and the files', async () => {
+  await open();
+  const titles = [...document.querySelectorAll('.settings-section-title')].map((one) => one.textContent);
+  expect(titles).toEqual(['Squads', 'Agents', 'From your repositories', 'Files']);
 });
 
 test('what is refused is told, and copies nothing', async () => {

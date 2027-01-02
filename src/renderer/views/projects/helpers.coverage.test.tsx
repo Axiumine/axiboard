@@ -26,6 +26,7 @@ vi.mock('./archive-session', () => ({ toggleSessionArchive: vi.fn() }));
 vi.mock('../../theme/paint', () => ({ currentPainter: () => ({ style: (style: object) => style }) }));
 vi.mock('../../app/mount', () => ({ mountIsland: vi.fn() }));
 
+import { setSessionAwaiting } from '../../state/session-awaiting';
 import { createProjectHelpers, sessionRowViewsOf } from './helpers';
 import type { HelpersEnv } from './env';
 import type { PProject, PSession } from './types';
@@ -87,6 +88,16 @@ describe('the state of the shell is not there', () => {
     const noReady = make(makeEnv({ responseReadySessions: undefined }));
     expect(() => noReady.sessionActivity(session('s'))).toThrow('responseReadySessions is not defined');
   });
+});
+
+test('a session that awaits something is not finished: after its work, before unread, and only while it runs', () => {
+  const has = (...ids: string[]) => new Set(ids);
+  const h = make(makeEnv({ attentionSessions: has('asks'), responseReadySessions: has('asks', 'works', 'awaits', 'gone'), sessionBusyState: new Map([['works', true]]), sessionSubagentState: new Map([['agents', true]]), isSessionRunning: (id: string) => id !== 'gone' }));
+  const ids = ['asks', 'works', 'agents', 'awaits', 'gone'];
+  for (const id of ids) setSessionAwaiting(id, { since: 1, until: 2, for: [] }, null);
+  expect(ids.map((id) => h.sessionActivity(session(id)))).toEqual(['attention', 'running', 'subagent', 'awaiting', 'ready']);
+  for (const id of ids) setSessionAwaiting(id, null, null);
+  expect(h.sessionActivity(session('awaits'))).toBe('ready');
 });
 
 describe('what the helpers do with a project, a tree or a session that has little in it', () => {

@@ -37,7 +37,7 @@ export const projectArgument = (whenLeftOut = 'The one in front if left out.') =
 export const sessionArgument = (whenLeftOut = 'The one in front if left out.') => text(`The session, by its name as the user said it, or its reference. ${whenLeftOut}`, { minLength: 1, maxLength: 200 });
 
 const PARTS: Readonly<Record<ExternalPart, string>> = {
-  overview: 'per project: sessions open, at work, waiting, open phases and todos',
+  overview: 'per project: sessions open, at work, waiting for the user, awaiting something else, open phases and todos',
   waiting: 'the sessions that wait for the user',
   notifications: 'the unread ones',
   quota: 'how much of the Claude and Codex plans is used',
@@ -64,7 +64,7 @@ const TOOLS = {
   },
   sessions: {
     name: 'list_sessions',
-    description: `List the coding-agent sessions, ${ROWS} at most, the running ones first, each with its state: "starting", "working", "waiting" (for the user), "idle", "exited" and "closed".`,
+    description: `List the coding-agent sessions, ${ROWS} at most, the running ones first, each with its state: "starting", "working", "waiting" (for the user: it asked something), "awaiting" (for other sessions, a time, checks or a file: it goes on by itself), "idle", "exited" and "closed".`,
     inputSchema: schema({ project: projectArgument('The open sessions of every project if left out.') }),
     annotations: READS,
   },

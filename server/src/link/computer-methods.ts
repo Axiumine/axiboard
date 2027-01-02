@@ -32,6 +32,8 @@ export interface ComputerMethods extends AgentComputerMethods {
   /** As the window saves a task: with its agent (`agentProfileId`), which a phone cannot set. */
   'create-schedule': (spec: Record<string, unknown>) => unknown;
   'update-schedule': (id: string, patch: Record<string, unknown>) => unknown;
+  /** The user's yes to a task that starts by itself in Bypass, for the condition they were shown: no phone gives it. */
+  'allow-schedule-bypass': (id: string, condition: unknown, allowed: boolean) => unknown;
 }
 
 export type ComputerMethod = keyof ComputerMethods;

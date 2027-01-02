@@ -103,8 +103,6 @@ export interface ProcessUsage {
 /** get-usage's and get-codex-usage's answer (claude-auth.ts, codex-auth.ts). */
 export interface PlanUsage {
   limits?: { label: string; percent: number; reset?: string | null }[];
-  _rateLimited?: boolean;
-  retryAfterSeconds?: number;
   _error?: boolean;
   message?: string;
 }

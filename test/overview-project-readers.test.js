@@ -58,6 +58,8 @@ test('the plan: who closed what, by name, the weeks to count it by, and since wh
   assert.equal((await readWith(planReader(deps), { 'get-project-plan': { plan: { phases: [] } } })).value.since, null);
 });
 
+const AWAITING = { since: 1, until: 2, for: [] };
+
 test('the sessions started from the plan: each once, by its last link, with the text the item has now', async () => {
   const plan = { phases: [phase('a', [item('1'), item('2')])] };
   const link = (sessionId, about, day) => ({ sessionId, kind: 'started', file: 'plan', itemText: '', at: iso(2026, 11, day), ...about });
@@ -78,19 +80,19 @@ test('the sessions started from the plan: each once, by its last link, with the 
     'get-project-plan': { plan, links },
     'get-confirmations': [],
     'get-open-questions': [{ sessionId: 'by-text', callId: 'c', text: 'Red?' }],
-    'get-session-states': [state('first', { subagents: true }), state('new-id', {}), state('by-text', { busy: true }), state('ended', { exited: true })],
+    'get-session-states': [state('first', { subagents: true }), state('new-id', { awaiting: AWAITING }), state('by-text', { busy: true, awaiting: AWAITING }), state('ended', { exited: true })],
   };
   const sessions = { isSession: (id) => id !== 'no-session', idNow: (id) => (id === 'old-id' ? 'new-id' : id), titleOf: (id) => `Title ${id}` };
   const source = planSessionsReader({ pendingDiffs: () => [], sessions, isArchived: (id) => id === 'archived' });
   const { value } = await readWith(source, answers);
   assert.deepEqual(
-    value.sessions.map((one) => [one.sessionId, one.state, one.item]),
+    value.sessions.map((one) => [one.sessionId, one.state, one.item, one.isAwaiting]),
     [
-      ['first', 'working', 'Phase a'],
-      ['ended', 'closed', 'Item 2'],
-      ['no-text', 'closed', null],
-      ['by-text', 'waiting', 'Item 2'],
-      ['new-id', 'open', null],
+      ['first', 'working', 'Phase a', undefined],
+      ['ended', 'closed', 'Item 2', undefined],
+      ['no-text', 'closed', null, undefined],
+      ['by-text', 'waiting', 'Item 2', undefined],
+      ['new-id', 'open', null, true],
     ],
   );
   assert.deepEqual([value.total, value.sessions[0].title, value.sessions[0].startedAt], [5, 'Title first', new Date(2026, 11, 2).getTime()]);

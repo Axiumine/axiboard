@@ -51,6 +51,7 @@ export const PROJECT_WINDOW_EVENTS = new Set([
   'merge-queue-dashboard-exit',
   'session-context',
   'session-quiet',
+  'session-awaiting',
   'session-detected',
   'session-forked',
   'handoffs-changed',

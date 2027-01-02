@@ -1,22 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The windows of a plan in the answer of a CLI's usage endpoint, which claude-auth.ts and codex-auth.ts ask: how much of each
-// is used, and when it starts again. The status bar and Stats read the same answers.
+// The windows of a plan in the answer of its CLI (usage-cache.ts): how much of each is used, and when it starts again. The
+// status bar and Stats read the same answers.
 import type { QuotaWindow } from '../../../shared/src/overview/sources-project';
 import { fieldsOf, isList } from '../../common/unknown-values';
-import { isRateLimited } from '../codex-auth';
-import { SourceError } from './reading';
 
 const DAY_HOURS = 24;
 
-/** A time as an endpoint writes it, a text or the seconds since 1970, in ms. */
+/** A time as a CLI writes it, a text or the seconds since 1970, in ms. */
 function msOf(value: unknown): number | null {
   if (typeof value !== 'string' && typeof value !== 'number') return null;
   const ms = typeof value === 'number' ? value * 1000 : Date.parse(value);
   return Number.isFinite(ms) ? ms : null;
 }
 
-/** A window, unless the endpoint left out how much of it is used. */
+/** A window, unless the CLI left out how much of it is used. */
 function windowOf(key: string, label: string, used: unknown, resetsAt: unknown): QuotaWindow[] {
   return typeof used === 'number' && Number.isFinite(used) ? [{ key, label, used, resetsAt: msOf(resetsAt) }] : [];
 }
@@ -63,12 +61,4 @@ export function codexWindows(answer: unknown): QuotaWindow[] {
   const both = (rate: unknown, name: string): QuotaWindow[] => ['primary_window', 'secondary_window'].flatMap((key) => codexWindow(fieldsOf(rate)[key], name));
   const ofModels = (isList(extras) ? extras : []).map(fieldsOf).flatMap(({ limit_name: name, metered_feature: feature, rate_limit: rate }) => both(rate, [name, feature].find((text): text is string => typeof text === 'string' && text !== '') ?? 'other').filter(isUsed));
   return [...both(main, ''), ...ofModels];
-}
-
-/** The answer of the endpoint of `cli`, unless it says nothing of the plan. */
-export function planAnswer(cli: string, answer: unknown, now: number): unknown {
-  if (answer === null || typeof answer !== 'object') throw new SourceError(`${cli} did not say how much of the plan is used.`);
-  if (!isRateLimited(answer)) return answer;
-  const minutes = Math.max(1, Math.ceil(answer.retryAfterSeconds / 60));
-  throw new SourceError(`${cli} was asked too often. It answers again in ${minutes} min.`, { resetAt: now + minutes * 60_000 });
 }

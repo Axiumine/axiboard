@@ -31,6 +31,15 @@ export function useConfigRefs(initialConfigs: Configs) {
   };
 }
 
+/** The CLI the task starts, and the options it gives it before an agent's: none while they are read. */
+interface Effective {
+  cli: string;
+  options: Record<string, unknown>;
+  /** What the task chose of its own, which goes over the agent's too. */
+  own?: Record<string, unknown> | undefined;
+}
+const UNKNOWN: Effective = { cli: '', options: {} };
+
 /** What it shows of them. */
 export function useConfigView() {
   const [defaultsText, setDefaultsText] = useState('Loading folder defaults…');
@@ -39,7 +48,8 @@ export function useConfigView() {
   const [modeDisabled, setModeDisabled] = useState(true);
   const [fieldsHidden, setFieldsHidden] = useState(true);
   const [saveDisabled, setSaveDisabled] = useState(true);
-  return { defaultsText, setDefaultsText, defaultsTitle, setDefaultsTitle, mode, setMode, modeDisabled, setModeDisabled, fieldsHidden, setFieldsHidden, saveDisabled, setSaveDisabled };
+  const [effective, setEffective] = useState(UNKNOWN);
+  return { defaultsText, setDefaultsText, defaultsTitle, setDefaultsTitle, mode, setMode, modeDisabled, setModeDisabled, fieldsHidden, setFieldsHidden, saveDisabled, setSaveDisabled, effective, setEffective };
 }
 
 type ConfigRefs = ReturnType<typeof useConfigRefs>;
@@ -57,12 +67,18 @@ export function keepConfiguration(refs: ConfigRefs): void {
   if (refs.form.current && refs.mode.current === 'custom') refs.configs[present(refs.runtime.current, 'runtime')] = refs.form.current.getOverrides();
 }
 
+function showEffective(refs: ConfigRefs, view: ConfigView): void {
+  const cli = present(refs.runtime.current, 'runtime');
+  view.setEffective({ cli, options: SessionConfig.resolveOptions(cli, refs.defaults.current, refs.configs[cli]), own: refs.configs[cli] });
+}
+
 function renderConfiguration(refs: ConfigRefs, view: ConfigView): void {
   const fields = present(refs.fields.current, 'settings fields');
   const custom = refs.mode.current === 'custom';
   view.setFieldsHidden(!custom);
   refs.form.current = null;
   fields.replaceChildren();
+  showEffective(refs, view);
   if (!custom) return;
   const { configs } = refs;
   const runtime = present(refs.runtime.current, 'runtime');
@@ -74,6 +90,7 @@ function renderConfiguration(refs: ConfigRefs, view: ConfigView): void {
     inherit: true,
     onChange: (values) => {
       configs[runtime] = values;
+      showEffective(refs, view);
     },
   });
 }
@@ -96,6 +113,7 @@ function resetConfiguration(refs: ConfigRefs, view: ConfigView): void {
   view.setFieldsHidden(true);
   view.setModeDisabled(true);
   view.setSaveDisabled(true);
+  view.setEffective(UNKNOWN);
   view.setDefaultsText('Loading folder defaults…');
 }
 

@@ -3,11 +3,13 @@
 // The settings: a setting read, patched, set or deleted, the global settings as a phone shows and
 // saves them, the CLIs, Codex's models, the shell profiles and the settings in force for a folder
 // (ipc/settings.ts), the one patch the panel and a paired phone save through (settings-patch.ts),
-// and what follows a CLI switched on or off. Moved from main.ts unchanged.
+// what follows a CLI switched on or off, and the CLIs the user added (ipc/other-clis.ts). Moved from main.ts unchanged.
 
 import { messageIn } from '../../common/unknown-values';
+import { registerOtherClis } from '../ipc/other-clis';
 import { register as registerSettings } from '../ipc/settings';
 import type { SettingsDeps } from '../ipc/settings';
+import { createOtherClis } from '../other-clis';
 import { createSettingsPatcher } from '../settings-patch';
 import type { SettingsPatcherDeps } from '../settings-patch';
 
@@ -114,5 +116,7 @@ export function createSettingsWiring({ ipcMain, state, late, launchableHarnessId
       return late().terminalEngineStatus;
     },
   });
-  return { settingsPatcher };
+  const otherClis = createOtherClis(patcher);
+  registerOtherClis(ipcMain, { clis: otherClis, changed: () => harness.emit('other-clis-changed') });
+  return { settingsPatcher, otherClis };
 }

@@ -5,6 +5,7 @@
 import { act } from 'react';
 import { afterEach, describe, expect, test } from 'vitest';
 import { openInBody } from '../views/dialogs/open-in-body';
+import { FormDialog } from './FormDialog';
 import { holdFocus, keepTab } from './modal-focus';
 import { must } from '../../../testing/must';
 
@@ -49,6 +50,18 @@ describe('holding the focus in a dialog', () => {
     release();
     hold(page('<p>Reading…</p>'), null);
     expect(focused()).toBe('dialog');
+  });
+
+  test('the title of a closed text is a stop of Tab too, when it comes before every button', () => {
+    const dialog = page('<details><summary id="text">a.md</summary></details><button id="cancel">cancel</button><button id="ok">ok</button>');
+    hold(dialog, null);
+    expect(focused()).toBe('cancel');
+    expect(tab(true)).toBe(false);
+    byId('ok').focus();
+    tab();
+    expect(focused()).toBe('text');
+    tab(true);
+    expect(focused()).toBe('ok');
   });
 
   test('a focus the dialog already placed is kept, and an opener that is gone is not focused', () => {
@@ -121,6 +134,19 @@ describe('a dialog put in the body', () => {
     expect(focused()).toBe('opener');
     act(() => close());
     expect(document.getElementById('inside')).toBeNull();
+  });
+
+  test('a dialog that a portal puts beside its container is held too, and gives the focus to the opener it was told of', () => {
+    document.body.innerHTML = '<div role="dialog"><button>older</button></div><button id="more">more</button>';
+    let close = (): void => {};
+    act(() => {
+      close = openInBody(() => <FormDialog title="Share" onCancel={() => {}} />, { holdsFocus: true, opener: byId('more') });
+    });
+    expect(document.activeElement).toHaveTextContent('Cancel');
+    tab(true);
+    expect(document.activeElement).toHaveTextContent('OK');
+    act(() => close());
+    expect(focused()).toBe('more');
   });
 
   test('with no dialog in it, or not asked to, leaves the focus where it is', () => {

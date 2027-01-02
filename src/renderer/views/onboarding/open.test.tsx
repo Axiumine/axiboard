@@ -77,6 +77,24 @@ test('they open once, however many times they are asked for, and again after the
   expect(dialogs()).toBe(1);
 });
 
+test('only at the first start is a mode suggested: opened from the settings, an install with none keeps having none', async () => {
+  const picked = () =>
+    screen
+      .getAllByRole('radio')
+      .filter((one) => one.matches(':checked'))
+      .map((one) => one.getAttribute('aria-label'));
+  await start();
+  await step('permissions').open();
+  expect(picked()).toEqual(['Auto']);
+  await press('Close setup');
+  await act(() => openFirstSteps('all'));
+  await settle();
+  await step('permissions').open();
+  expect(picked()).toEqual(["Claude Code's own setting"]);
+  await press('Continue');
+  expect(computer.api.patchSetting).not.toHaveBeenCalled();
+});
+
 test('closed while the first project is being made, they end once, and the project opens all the same', async () => {
   let answer = (): void => {};
   computer.api.createProject.mockImplementationOnce(

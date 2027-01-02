@@ -151,7 +151,7 @@ test('a reattach and a shadow terminal stay quiet through one-line hooks', () =>
   // startRawTerminal): the same hook, given by the session window's module (R23e).
   const launchSource = fs.readFileSync(srcPaths.file('src/renderer/views/dialogs/session-launch.ts'), 'utf8');
   const raw = body(launchSource, 'async function startRawTerminal(');
-  assert.match(raw, /\n {2}const result = await answerOfStart\(\(\) =>\s*window\.api\.openTerminal\(sessionId, projectPath, true, \{[^{}]*}\),?\s*\);\n {2}replayHooks\.endTerminalReplay\(entry, result\);\n/);
+  assert.match(raw, /\n {2}const result = await answerOfStart\(\(\) =>\s*window\.api\.openTerminal\(sessionId, projectPath, true, terminalOptions\(session\)\),?\s*\);\n {2}replayHooks\.endTerminalReplay\(entry, result\);\n/);
 });
 
 test("a session window's pin is its own, while a tool window's is remembered for the next", () => {

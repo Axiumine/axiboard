@@ -3,7 +3,10 @@
 // The Workboard's members of window.api, a part of API_TABLE (api-table.ts). Their handlers are in
 // src/main/workboard/ipc.ts, their types in workboard-api.d.ts. A widget has no member of its own: workboardWidget is for all.
 
+import { WORKBOARD_TABLES_TABLE } from './api-table-workboard-tables';
+
 export const WORKBOARD_TABLE = {
+  ...WORKBOARD_TABLES_TABLE,
   getWorkboards: { kind: 'invoke', channel: 'get-workboards', args: ['projectId'] },
   manageWorkboards: { kind: 'invoke', channel: 'manage-workboards', args: ['projectId', 'request'] },
   getWorkboard: { kind: 'invoke', channel: 'get-workboard', args: ['projectId', 'boardId', 'since'] },

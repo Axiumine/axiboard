@@ -14,15 +14,18 @@ import { forgetWorkboards } from '../workboard/schema';
 import { WorkboardService } from '../workboard/service';
 import { WorkboardStore } from '../workboard/store';
 import { workboard } from '../workboard/current';
+import { exportTablesBeforeDelete } from '../workboard/tables/export';
+import { forgetTables } from '../workboard/tables/schema';
+import { createWorkboardTables, type TablesWiringDeps } from './workboard-tables-wiring';
 
-export interface WorkboardWiringDeps {
-  db: Pick<DbModule, 'database' | 'getProject' | 'listProjects' | 'listProjectFolders' | 'DATA_DIR'>;
+export interface WorkboardWiringDeps extends Pick<TablesWiringDeps, 'projects' | 'live'> {
+  db: Pick<DbModule, 'database' | 'getProject' | 'listProjects' | 'listProjectFolders' | 'DATA_DIR'> & TablesWiringDeps['db'];
   wrappers: Pick<Wrappers, 'guarded'>;
   emit: (channel: string, ...args: unknown[]) => void;
   addSink: (sink: (channel: string, args: unknown[]) => void) => unknown;
 }
 
-export function createWorkboard(ipcMain: Pick<IpcMainLike, 'handle'>, { db, wrappers, emit, addSink }: WorkboardWiringDeps): WorkboardService {
+export function createWorkboard(ipcMain: Pick<IpcMainLike, 'handle'>, { db, wrappers, emit, addSink, projects, live }: WorkboardWiringDeps): WorkboardService {
   const store = new WorkboardStore(db.database, { newId: randomUUID, onChange: (change: WorkboardChanged) => emit('workboard-changed', change) });
   store.sweep();
   // A session that changes its id stays the one that made what it made, a branch of a conversation too.
@@ -31,12 +34,19 @@ export function createWorkboard(ipcMain: Pick<IpcMainLike, 'handle'>, { db, wrap
   });
   const service = new WorkboardService({ store, projects: db, listFiles: listFileNames });
   registerWorkboard(ipcMain, service, wrappers);
+  const tables = createWorkboardTables(ipcMain, { db, projects, live, wrappers, emit, addSink });
   // The sessions' tools (agent-tools-wiring.ts) are made before this, and find it here.
   workboard.service = service;
   beforeProjectDeleted(({ id }) => {
     const project = db.getProject(id);
-    const kept = project ? exportBeforeDelete(store, project, { dataDir: db.DATA_DIR, now: new Date() }) : { dir: null };
-    return 'error' in kept ? kept : { clean: () => forgetWorkboards(db.database, id) };
+    const when = { dataDir: db.DATA_DIR, now: new Date() };
+    const boards = project ? exportBeforeDelete(store, project, when) : { dir: null };
+    const kept = 'error' in boards || !project ? boards : exportTablesBeforeDelete(tables.store, project, when);
+    const forget = (): void => {
+      forgetWorkboards(db.database, id);
+      forgetTables(db.database, id);
+    };
+    return 'error' in kept ? kept : { clean: forget };
   });
   return service;
 }

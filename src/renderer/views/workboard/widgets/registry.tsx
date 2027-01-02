@@ -6,4 +6,4 @@ import type { WidgetId } from '../../../../../shared/src/workboard/widgets/regis
 import { DrawingView } from './DrawingView';
 import type { WidgetView } from './view';
 
-export const WIDGET_VIEWS: Readonly<Record<WidgetId, WidgetView | null>> = { markdown: null, file: null, diagram: DrawingView, layout: DrawingView };
+export const WIDGET_VIEWS: Readonly<Record<WidgetId, WidgetView | null>> = { markdown: null, file: null, diagram: DrawingView, layout: DrawingView, table: null };

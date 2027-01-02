@@ -5,5 +5,6 @@ import type { WidgetId } from '../../../../shared/src/workboard/widgets/registry
 import { diagramPart, layoutPart } from './drawings';
 import { filePart, markdownPart } from './files';
 import type { WidgetPart } from './part';
+import { tablePart } from './table';
 
-export const WIDGET_PARTS: Readonly<Record<WidgetId, WidgetPart | null>> = { markdown: markdownPart, file: filePart, diagram: diagramPart, layout: layoutPart };
+export const WIDGET_PARTS: Readonly<Record<WidgetId, WidgetPart | null>> = { markdown: markdownPart, file: filePart, diagram: diagramPart, layout: layoutPart, table: tablePart };

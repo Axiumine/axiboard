@@ -29,6 +29,7 @@ export const SHEETS = [
   'activity.css',
   'workboard.css',
   'workboard-board.css',
+  'workboard-data.css',
   'web-page.css',
   'command-catalog.css',
   'session-overview.css',

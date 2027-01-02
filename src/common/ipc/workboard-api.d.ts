@@ -5,6 +5,7 @@ import type { AgentChange, BoardAnswer, BoardDelta, ChangeAnswer, DeletedElement
 import type { BoardOp } from '../../../shared/src/workboard/ops';
 import type { BoardInfo, Paper } from '../../../shared/src/workboard/types';
 import type { WidgetAnswer, WidgetRequest } from '../../../shared/src/workboard/widgets/requests';
+import type { WorkboardTablesApi } from './workboard-tables-api';
 
 interface Failed {
   error: string;
@@ -13,7 +14,7 @@ interface Failed {
 export type WorkboardsRequest = { do: 'create'; name?: string } | { do: 'update'; boardId: string; name?: string; paper?: Paper } | { do: 'duplicate' | 'remove' | 'restore'; boardId: string } | { do: 'removed' };
 export type WorkboardsAnswer = { boards: BoardInfo[]; board?: BoardInfo; removed?: { id: string; name: string; deletedAt: string }[] } | Failed;
 
-export interface WorkboardApi {
+export interface WorkboardApi extends WorkboardTablesApi {
   getWorkboards(projectId: string): Promise<{ boards: BoardInfo[] } | Failed>;
   manageWorkboards(projectId: string, request: WorkboardsRequest): Promise<WorkboardsAnswer>;
   /** With `since`, what changed after that revision, the elements that are gone among it. */

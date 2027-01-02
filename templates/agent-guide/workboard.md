@@ -8,6 +8,7 @@ Each project has a Workboard tab: a canvas the user and the agents draw on toget
 - Leave positions out unless they matter: things go to the first free place. To keep things together, make a frame and add them with `frame:"@ref"`.
 - A widget that makes a file (`markdown`, `diagram`, `layout`) writes it under `workboard/` in the project's folder, even when your own tools cannot write there. To change its content, read the element, then patch it with the new content and the `version` you read.
 - A diagram is made from an outline or from nodes and edges, and places itself.
+- Tables of records (a table, board or list) are read and changed with `read_tables` and `update_tables`: see the page `tables`.
 - Deleted elements can be restored for 30 days. Deleting more than 20 in ten minutes, or everything on a board, waits for the user's yes.
 - A locked element cannot be changed or deleted: only the user unlocks it.
 - A session of an agent started read-only can read the board and not change it.

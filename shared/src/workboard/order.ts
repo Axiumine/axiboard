@@ -14,11 +14,25 @@ const LONGEST = 120;
 const isOrder = (value: unknown): value is string => typeof value === 'string' && value.length <= LONGEST && ORDER_TEXT.test(value);
 const digitAt = (text: string, index: number): number => Math.max(0, DIGITS.indexOf(text.charAt(index)));
 
-/**
- * A text between `low` and `high`, each of which may be '' for none. None ends in 0, as nothing would fit under it.
- * The digits are those of a fraction: the first place where there is room between the two gets one in the middle.
- */
-function between(low: string, high: string): string {
+/** In front of the last, or behind the first, orders count in a fixed width, this far apart: halving would grow without end. */
+const WIDTH = 6;
+const STEP = 64;
+const MOST = BASE ** WIDTH;
+const countOf = (order: string): number => Array.from({ length: WIDTH }, (_, index) => digitAt(order, index)).reduce((sum, digit) => sum * BASE + digit, 0);
+
+function counted(count: number): string {
+  // None ends in 0, as nothing would fit under it.
+  let left = count % BASE === 0 ? count + 1 : count;
+  let made = '';
+  for (let index = 0; index < WIDTH; index++) {
+    made = DIGITS.charAt(left % BASE) + made;
+    left = Math.floor(left / BASE);
+  }
+  return made;
+}
+
+/** The digits are those of a fraction: the first place where there is room between the two gets one in the middle. */
+function halfway(low: string, high: string): string {
   let made = '';
   let isFree = high === '';
   for (let index = 0; ; index++) {
@@ -29,6 +43,13 @@ function between(low: string, high: string): string {
     // One apart: under this digit everything above `low` fits, whatever comes after in `high`.
     if (to > from) isFree = true;
   }
+}
+
+/** A text between `low` and `high`, each of which may be '' for none. */
+function between(low: string, high: string): string {
+  if (low !== '' && high === '' && countOf(low) + STEP < MOST - 1) return counted(countOf(low) + STEP);
+  if (low === '' && high !== '' && countOf(high) > STEP + 1) return counted(countOf(high) - STEP - 1);
+  return halfway(low, high);
 }
 
 /** `count` orders one after the other between `low` and `high`, as short as they can be. */

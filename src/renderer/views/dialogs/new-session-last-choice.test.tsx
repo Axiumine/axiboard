@@ -89,6 +89,17 @@ describe('Start', () => {
     expect(onStart).toHaveBeenCalledTimes(2);
   });
 
+  test("saves nothing of the folder's own permissions when a split's Bypass Approvals and Sandbox is taken off", async () => {
+    const own = { codexSandbox: 'danger-full-access', codexApproval: 'never' };
+    api.getEffectiveSettings.mockResolvedValue(own);
+    api.getSetting.mockResolvedValue(own);
+    await run(() => showNewSessionDialog(PROJECT, 'codex', { overrides: { dangerouslySkipPermissions: true } }));
+    await press('[data-config-field="dangerouslySkipPermissions"] input');
+    await start();
+    expect(launched).toHaveBeenCalledExactlyOnceWith(PROJECT, expect.objectContaining({ ...own, dangerouslySkipPermissions: false }));
+    expect(api.patchSetting).not.toHaveBeenCalled();
+  });
+
   test("saves nothing with an agent: the mode is changed over the agent's", async () => {
     await run(() => showNewSessionDialog(PROJECT, 'claude', { agentId: 'a1' }));
     await press('[data-permission="plan"]');

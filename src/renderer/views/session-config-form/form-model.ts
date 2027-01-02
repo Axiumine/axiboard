@@ -45,6 +45,8 @@ export class FormModel implements FormHandle {
   readonly visible: Field[];
   private readonly defaults: Values | null | undefined;
   private readonly onChange: (saved: Values) => void;
+  /** What was changed when "Dangerous Skip" was pressed. One the form opened with has no mode before it: the CLI's own. */
+  private beforeSkip: Values = { dangerouslySkipPermissions: false, permissionMode: null };
   private version = 0;
   private readonly listeners = new Set<() => void>();
 
@@ -91,12 +93,25 @@ export class FormModel implements FormHandle {
     return this.keys(field).some((key) => SessionConfig.own(this.saved, key));
   }
 
-  /** A permission button was pressed: 'dangerous-skip', a mode, or '' for Default. */
+  /** A permission button was pressed: 'dangerous-skip' (again: it is taken off), a mode, or '' for Default. */
   pickPermission(mode: string): void {
-    this.saved.dangerouslySkipPermissions = mode === 'dangerous-skip' && !this.values.dangerouslySkipPermissions;
-    this.saved.permissionMode = mode === 'dangerous-skip' ? null : mode || null;
+    const isSkip = mode === 'dangerous-skip';
+    if (isSkip && this.values.dangerouslySkipPermissions) this.takeSkipOff();
+    else {
+      if (isSkip) this.beforeSkip = { ...this.saved };
+      this.saved.dangerouslySkipPermissions = isSkip;
+      this.saved.permissionMode = isSkip ? null : mode || null;
+    }
     this.values = SessionConfig.resolveOptions(this.runtime, this.defaults, this.saved);
     this.changed();
+  }
+
+  /** The row is again as it was before the skip: on the mode it had, or following its folder. */
+  private takeSkipOff(): void {
+    for (const key of ['permissionMode', 'dangerouslySkipPermissions']) {
+      if (SessionConfig.own(this.beforeSkip, key)) this.saved[key] = this.beforeSkip[key];
+      else Reflect.deleteProperty(this.saved, key);
+    }
   }
 
   /** "Use folder default": forget the row's own values. The caller shows the new value, then calls changed(). */

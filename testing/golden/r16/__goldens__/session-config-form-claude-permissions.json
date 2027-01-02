@@ -783,7 +783,7 @@
         "    </div>",
         "    <div class=\"settings-field-control\">",
         "      <div class=\"permission-grid\">",
-        "        <button class=\"permission-option selected\" data-permission=\"\" type=\"button\">",
+        "        <button class=\"permission-option\" data-permission=\"\" type=\"button\">",
         "          <span class=\"perm-name\">Claude Code's own setting</span>",
         "          <span class=\"perm-desc\">Axiboard adds nothing. Recent versions start in Auto</span>",
         "        </button>",
@@ -795,7 +795,7 @@
         "          <span class=\"perm-name\">Manual</span>",
         "          <span class=\"perm-desc\">Asks before most edits, commands and network use</span>",
         "        </button>",
-        "        <button class=\"permission-option\" data-permission=\"acceptEdits\" type=\"button\">",
+        "        <button class=\"permission-option selected\" data-permission=\"acceptEdits\" type=\"button\">",
         "          <span class=\"perm-name\">Accept Edits</span>",
         "          <span class=\"perm-desc\">Auto-accept file edits, prompt for others</span>",
         "        </button>",
@@ -937,10 +937,10 @@
         {
           "overrides": {
             "dangerouslySkipPermissions": false,
-            "permissionMode": null
+            "permissionMode": "acceptEdits"
           },
           "options": {
-            "permissionMode": null,
+            "permissionMode": "acceptEdits",
             "claudeConfigDir": "",
             "dangerouslySkipPermissions": false,
             "model": "",
@@ -969,7 +969,7 @@
           "form": 1,
           "saved": {
             "dangerouslySkipPermissions": false,
-            "permissionMode": null
+            "permissionMode": "acceptEdits"
           }
         }
       ],

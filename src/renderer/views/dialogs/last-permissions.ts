@@ -19,14 +19,18 @@ const SKIP = 'dangerouslySkipPermissions';
  */
 const SKIPPED: Readonly<Record<string, Values>> = { claude: { permissionMode: 'bypassPermissions' }, codex: { codexSandbox: 'danger-full-access', codexApproval: 'never' } };
 
-/** What the user changed of the permissions since the form opened, as the settings say it; null when nothing. */
-export function chosenPermissions({ runtime, initial, values }: Pick<FormModel, 'runtime' | 'initial' | 'values'>): Values | null {
+/**
+ * What the user changed of the permissions since the form opened, as the settings say it; null when nothing. `folder` is
+ * what the folder has of its own.
+ */
+export function chosenPermissions({ runtime, initial, values }: Pick<FormModel, 'runtime' | 'initial' | 'values'>, folder: Values): Values | null {
   const fields = fieldsFor(runtime);
   const isChanged = (key: string): boolean => values[key] !== initial[key];
   const isSkipChanged = isChanged(SKIP);
   if (values[SKIP] === true) return isSkipChanged ? (SKIPPED[runtime] ?? null) : null;
-  // With the skip put away, what holds is what the form shows of each.
-  const chosen = fields.filter((key) => isSkipChanged || isChanged(key));
+  // With the skip put away, what holds is what the form shows of each. What the folder has of its own shows too, and is no
+  // choice until the user changes it: saved, the folder's Full Access would reach every other one.
+  const chosen = fields.filter((key) => isChanged(key) || (isSkipChanged && !own(folder, key)));
   return chosen.length ? Object.fromEntries(chosen.map((key) => [key, values[key]])) : null;
 }
 

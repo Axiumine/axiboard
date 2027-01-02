@@ -87,7 +87,7 @@ function inOrder(a: Listed, b: Listed): number {
 /** The comments of a repository by file, and how many the project has on its others. */
 function listOf(all: readonly KeptComment[], repo: string, sides: (path: string) => SideDiffs): { listed: Listed[]; elsewhere: number } {
   const here = all.filter((one) => one.repo === repo);
-  const listed = here.map((comment) => ({ comment, at: placeIn(comment, sides(comment.path)) })).toSorted(inOrder);
+  const listed = here.map((comment) => ({ comment, at: placeIn(comment, sides(comment.path)) })).sort(inOrder);
   return { listed, elsewhere: all.length - here.length };
 }
 

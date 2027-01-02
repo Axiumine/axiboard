@@ -187,9 +187,10 @@ interface SaveOptions {
 
 function saveBrief(projectId: string, ed: SaveTarget, content: string, options: SaveOptions | undefined): Promise<FileSaveAnswer | null | undefined> {
   // A kept text shown for a file that could not be read is no file's version: '' makes a file that is gone, and leaves one that is there.
-  const { create, expectedVersion, ...chosen }: SaveOptions = options ?? {};
+  const { create, expectedVersion, eolChosen }: SaveOptions = options ?? {};
   const version = create ? '' : expectedVersion;
-  const read = { ...(version === undefined ? {} : { file: ed.rel, version }), ...chosen };
+  // Only what the computer is told: the caller's other options stay here.
+  const read = { ...(version === undefined ? {} : { file: ed.rel, version }), ...(eolChosen ? { eolChosen } : {}) };
   return window.api.saveProjectBrief(projectId, content, ...(Object.keys(read).length ? [read] : []));
 }
 

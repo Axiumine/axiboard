@@ -114,7 +114,7 @@ test('a command that only reads and does not answer in time is killed, and the e
   assert.equal(err.message, 'git status did not answer within 1 s');
   assert.equal(exec.didNotAnswer(err), true);
   const pid = Number(fs.readFileSync(pidFile, 'utf8'));
-  assert.ok(await waitUntil(() => !alive(pid), { timeout: 5000, interval: 10 }), 'the process of the stalled git is gone');
+  assert.ok(await waitUntil(() => !alive(pid), { interval: 10 }), 'the process of the stalled git is gone');
 });
 
 test('what is given as input reaches git, also one that ends before reading it', skipWindows, async () => {
@@ -151,7 +151,7 @@ test('a git that fails after the limit was reached is not heard twice', skipWind
   fakeGit('exec sleep 30');
   const heard = [];
   exec.execGit(['status'], tmp(), (err) => heard.push(err.code), { readTimeoutMs: 20 });
-  await waitUntil(() => heard.length > 0, { timeout: 5000, interval: 10 });
+  await waitUntil(() => heard.length > 0, { interval: 10 });
   await new Promise((resolve) => setTimeout(resolve, 100));
   assert.deepEqual(heard, [exec.TIMEOUT_CODE]);
 });

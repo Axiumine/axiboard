@@ -36,7 +36,7 @@ async function withoutBlockingCalls(job) {
   }
 }
 
-test('the opened and pinned files are described without stopping the app, a dead one as unreachable', { timeout: 30000 }, async () => {
+test('the opened and pinned files are described without stopping the app, a dead one as unreachable', async () => {
   const alive = path.join(dir, 'alive.md');
   const dead = path.join(dir, 'dead.md');
   fs.writeFileSync(alive, 'text');
@@ -64,7 +64,7 @@ test('the opened and pinned files are described without stopping the app, a dead
   );
 });
 
-test('the drafts are listed without stopping the app', { timeout: 30000 }, async () => {
+test('the drafts are listed without stopping the app', async () => {
   const store = path.join(dir, 'drafts');
   const file = path.join(dir, 'edited.md');
   fs.writeFileSync(file, 'text');

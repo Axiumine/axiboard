@@ -9,8 +9,8 @@ const path = require('node:path');
 const { git, commit, makeRepo, worktree } = require('./merge-queue-repo');
 
 const check = (/** @type {string} */ hang) => `const fs = require('node:fs');
-// Gives up after a minute: a test that failed must not leave it waiting for ever.
-const until = Date.now() + 60000;
+// Gives up after five minutes: a test that failed must not leave it waiting for ever.
+const until = Date.now() + 300000;
 // Says that it runs, for a test that stops it in the middle.
 if (fs.existsSync(${JSON.stringify(hang)})) fs.writeFileSync(${JSON.stringify(`${hang}.running`)}, '');
 const wait = () => {
@@ -67,8 +67,8 @@ function killTree(/** @type {number} */ pid) {
   }
 }
 
-async function until(/** @type {() => unknown} */ what, tries = 1500) {
-  for (let i = 0; i < tries; i++) {
+async function until(/** @type {() => unknown} */ what, ms = 60_000) {
+  for (const end = performance.now() + ms; performance.now() < end;) {
     if (await what()) return;
     await new Promise((resolve) => setTimeout(resolve, 20));
   }

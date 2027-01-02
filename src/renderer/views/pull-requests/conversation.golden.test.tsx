@@ -456,7 +456,7 @@ describe.skipIf(!!missing)("Conversation tab: the React components against the l
       if (got !== want) failures.push(`${c.name}\n--- legacy\n${want}\n--- react\n${got}`);
     }
     expect(failures.slice(0, 3).join('\n\n'), `${failures.length} of ${cases.length} differ`).toBe('');
-  }, 120_000);
+  });
 
   test('the goldens say something: markup of every kind is in them', () => {
     const file = unchecked<{ cases: Record<string, { html: string[] | string }> }>(JSON.parse(fs.readFileSync(goldenFile, 'utf8')));

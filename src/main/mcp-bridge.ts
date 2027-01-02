@@ -22,6 +22,7 @@ import { emit } from './broadcast';
 import { createIdeBridgeClient } from './ide-bridge-client';
 import { messageOf } from '../common/unknown-values';
 import { readForIde } from './ide-file';
+import { keepLineEnds } from './text-line-ends';
 import type { BridgeServerInfo } from './ide-bridge-protocol';
 
 const IDE_DIR = path.join(os.homedir(), '.claude', 'ide');
@@ -445,7 +446,10 @@ export function resolvePendingDiff(sessionId: string, diffId: string, action: st
   if (!pending) return false;
 
   entry.pendingDiffs.delete(diffId);
-  pending.resolve({ action, content: editedContent });
+  // What an editor hands back keeps the line ends of the change as proposed: a phone's editor has LF alone to give.
+  const proposed = pending.data.newContent;
+  const content = typeof editedContent === 'string' && proposed !== undefined ? keepLineEnds(proposed, editedContent) : editedContent;
+  pending.resolve({ action, content });
   emit('mcp-diff-resolved', sessionId, diffId, action);
   return true;
 }

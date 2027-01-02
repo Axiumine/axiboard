@@ -53,6 +53,8 @@ export interface TrustedLaunch {
   origin?: SessionOrigin;
   /** The post-create command to run in front of the CLI, in the worktree an agent asked for. Never in the options, which are saved. */
   setup?: WorktreeSetup;
+  /** A task run now from a phone or Axiboard Server: nothing of its session is shown there, so one that cannot start is said. */
+  unseen?: boolean;
 }
 
 export interface LaunchResult {
@@ -87,6 +89,8 @@ interface SessionLauncherDeps {
   activeSessions: Map<string, OpenSession>;
   onLaunched?: (sessionId: string) => void;
   resolveScheduleLaunch?: (scheduleId: string) => ScheduleLaunch | null | undefined;
+  /** Why a CLI cannot start in a folder, as its shell does not find it (agents/preflight.ts); null when it may. */
+  missingCli?: (cli: string, projectId: string | null, projectPath: string) => Promise<string | null>;
 }
 
 /**
@@ -233,6 +237,12 @@ function openedAs(activeSessions: SessionLauncherDeps['activeSessions'], session
   return openId;
 }
 
+/** Why a run nobody sees would end at once. One seen in a window starts, and its shell says it there. */
+async function unseenRefusal(deps: SessionLauncherDeps, runtime: string, target: ScheduleLaunch['target'], trusted: TrustedLaunch | undefined): Promise<string | null> {
+  if (!trusted?.unseen || !deps.missingCli) return null;
+  return deps.missingCli(runtime, target.projectId ?? null, target.projectPath);
+}
+
 export function createSessionLauncher(deps: SessionLauncherDeps): {
   launch(spec: LaunchSpec, trusted?: TrustedLaunch): Promise<LaunchResult>;
   runSchedule(scheduleId: string, trusted?: TrustedLaunch): Promise<LaunchResult>;
@@ -275,6 +285,8 @@ export function createSessionLauncher(deps: SessionLauncherDeps): {
     if (!resolved || resolved.error) return { error: resolved?.error || 'Schedule not found' };
     const { schedule, target } = resolved;
     const runtime = resolved.runtime || 'claude';
+    const why = await unseenRefusal(deps, runtime, target, trusted);
+    if (why) return { error: why };
     const options = sessionConfig.resolveOptions(runtime, deps.effectiveSettings(target.projectPath) || {}, schedule.sessionConfig?.[runtime] || {});
     return launch({ mode: 'new', projectPath: target.projectPath, projectId: target.projectId, trackId: target.trackId, runtime, initialPrompt: schedule.prompt, scheduleId: schedule.id, options }, trusted);
   }

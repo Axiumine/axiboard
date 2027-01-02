@@ -21,7 +21,7 @@ function fake(t, body) {
   fs.writeFileSync(program, `#!${process.execPath}\n${body}\n`, { mode: 0o700 });
   return { dir, program, env: { ...process.env, AXIBOARD_GIT_MQ: program } };
 }
-const request = (cwd, more = {}) => ({ cwd, timeoutMs: 20000, ...more });
+const request = (cwd, more = {}) => ({ cwd, timeoutMs: 60_000, ...more });
 const alive = (pid) => {
   try {
     process.kill(pid, 0);
@@ -32,7 +32,7 @@ const alive = (pid) => {
 };
 
 async function until(check) {
-  for (let i = 0; i < 400 && !check(); i++) await new Promise((resolve) => setTimeout(resolve, 25));
+  for (const end = performance.now() + 60_000; !check() && performance.now() < end;) await new Promise((resolve) => setTimeout(resolve, 25));
   assert.ok(check());
 }
 

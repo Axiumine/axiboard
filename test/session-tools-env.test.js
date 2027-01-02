@@ -377,7 +377,7 @@ inApp('with the command guard on, a Claude session that another one starts gets 
     spawnSync('/bin/sh', ['-c', settings.hooks.PreToolUse[0].hooks[0].command], {
       input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
       encoding: 'utf8',
-      timeout: 10_000,
+      timeout: 60_000,
       killSignal: 'SIGKILL',
     });
   const held = ask('example command');

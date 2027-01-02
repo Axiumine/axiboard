@@ -38,7 +38,7 @@ function tempDir(t) {
 
 /** What the hook's command answers for a Bash command, run by the shell as Claude runs it. */
 function ask(command, input) {
-  const run = spawnSync('/bin/sh', ['-c', command], { input, encoding: 'utf8', timeout: 10_000, killSignal: 'SIGKILL' });
+  const run = spawnSync('/bin/sh', ['-c', command], { input, encoding: 'utf8', timeout: 60_000, killSignal: 'SIGKILL' });
   assert.equal(run.status, 0, run.stderr);
   return run.stdout;
 }

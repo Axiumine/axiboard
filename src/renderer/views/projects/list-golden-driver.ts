@@ -23,7 +23,6 @@ import { unchecked } from '../../../../testing/stand-in';
 export { golden };
 export const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r20a/__goldens__');
 export const skip = !!golden.missingDeps();
-export const TIMEOUT = 60_000;
 
 const functions = unchecked<Record<string, (...args: unknown[]) => unknown>>(PROJECT_LIST_FUNCTIONS);
 

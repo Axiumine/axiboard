@@ -58,6 +58,7 @@ export function FindBar({ target, result, canReplace = false, textLength = 0, pl
         ) : null}
         <View style={[searchStyles.field, failed && searchStyles.fieldError]}>
           <TextInput
+            disableFullscreenUI
             value={query}
             onChangeText={setQuery}
             placeholder={placeholder}
@@ -98,6 +99,7 @@ export function FindBar({ target, result, canReplace = false, textLength = 0, pl
           <View style={styles.chevron} />
           <View style={searchStyles.field}>
             <TextInput
+              disableFullscreenUI
               value={replace}
               onChangeText={setReplace}
               placeholder="Replace"

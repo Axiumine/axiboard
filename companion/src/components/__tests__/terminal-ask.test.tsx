@@ -37,7 +37,7 @@ jest.mock('@/store/connection', () => ({
 jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () => null }));
 jest.mock('expo-router', () => ({ router: { push: (to: unknown) => mockPush(to) } }));
 jest.mock('react-native-keyboard-controller', () => ({ useKeyboardState: () => false }));
-jest.mock('@/layout/size', () => ({ useLayoutClass: () => 'compact' }));
+jest.mock('@/layout/size', () => ({ ...jest.requireActual<typeof import('@/layout/size')>('@/layout/size'), useLayoutClass: () => 'compact', useWindowHeight: () => 915 }));
 jest.mock('@/components/chat/OpenFile', () => ({ useFileOpener: () => ({ can: false, sheet: null }) }));
 jest.mock('@/components/files/FindBar', () => ({ FindBar: () => null }));
 jest.mock('@/terminal/app-active', () => ({ useAppActive: () => true }));

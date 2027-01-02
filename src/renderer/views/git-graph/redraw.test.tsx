@@ -19,7 +19,6 @@ import { golden } from '../../../../testing/git-graph/kit';
 import { must } from '../../../../testing/must';
 
 const skip = !!golden.missingDeps();
-const TIMEOUT = 60_000;
 
 beforeEach(() => {
   vi.resetModules();
@@ -63,7 +62,7 @@ async function withView(scenario: string, fn: (view: View) => Promise<void>): Pr
   }
 }
 
-test('the table keeps its scroll when the open record is drawn again', { skip, timeout: TIMEOUT }, () =>
+test('the table keeps its scroll when the open record is drawn again', { skip }, () =>
   withView('details', async (view) => {
     await view.click(row('e1'));
     await settle(view);
@@ -75,7 +74,7 @@ test('the table keeps its scroll when the open record is drawn again', { skip, t
   }),
 );
 
-test('the inline record keeps the scroll of its files when a folder folds', { skip, timeout: TIMEOUT }, () =>
+test('the inline record keeps the scroll of its files when a folder folds', { skip }, () =>
   withView('details', async (view) => {
     await view.click(row('e1'));
     await settle(view);
@@ -87,7 +86,7 @@ test('the inline record keeps the scroll of its files when a folder folds', { sk
   }),
 );
 
-test('Find keeps the focus and its text when the tab is drawn again', { skip, timeout: TIMEOUT }, () =>
+test('Find keeps the focus and its text when the tab is drawn again', { skip }, () =>
   withView('find', async (view) => {
     await view.click('#gg-find-btn');
     await settle(view);
@@ -103,7 +102,7 @@ test('Find keeps the focus and its text when the tab is drawn again', { skip, ti
   }),
 );
 
-test('the Branches dropdown stays open with its filter when a branch is picked', { skip, timeout: TIMEOUT }, () =>
+test('the Branches dropdown stays open with its filter when a branch is picked', { skip }, () =>
   withView('branches-menu', async (view) => {
     await view.click('#gg-branches-btn');
     await settle(view);
@@ -123,7 +122,7 @@ test('the Branches dropdown stays open with its filter when a branch is picked',
   }),
 );
 
-test('the ticked commits and the open one stay so when the tab is drawn again', { skip, timeout: TIMEOUT }, () =>
+test('the ticked commits and the open one stay so when the tab is drawn again', { skip }, () =>
   withView('selection', async (view) => {
     await view.click('#gg-select-menu-btn');
     const items = [...view.document.querySelectorAll<HTMLElement>('.ctx-menu .ctx-item')];
@@ -144,7 +143,7 @@ test('the ticked commits and the open one stay so when the tab is drawn again', 
 
 // D2b-2: the tab keeps its elements between draws and listens through React,
 // so nothing drawn carries a listener property set by hand.
-test('a redraw keeps the elements of the tab, and no drawn element has a listener set by hand', { skip, timeout: TIMEOUT }, () =>
+test('a redraw keeps the elements of the tab, and no drawn element has a listener set by hand', { skip }, () =>
   withView('details', async (view) => {
     const wrapBefore = q(view, '.gg-table-wrap');
     const rowBefore = q(view, row('d1'));

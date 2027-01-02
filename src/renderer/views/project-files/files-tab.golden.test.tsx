@@ -27,7 +27,6 @@ const golden = require('../../../../testing/golden/index.js') as Golden & {
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r13a/__goldens__');
 const skip = !!golden.missingDeps();
-const TIMEOUT = 60_000;
 
 // Each scenario is a fresh page: give the module fresh state too (editors, clipboard, menus).
 beforeEach(() => {
@@ -35,7 +34,7 @@ beforeEach(() => {
 });
 
 for (const [name, scenario] of Object.entries(SCENARIOS)) {
-  test(`project Files tab TypeScript equals legacy: ${name}`, { skip, timeout: TIMEOUT }, async () => {
+  test(`project Files tab TypeScript equals legacy: ${name}`, { skip }, async () => {
     const { view, log, project } = await openPage(golden, {
       ...scenario.page,
       install: async () => {

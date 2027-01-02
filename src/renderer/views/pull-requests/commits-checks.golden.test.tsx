@@ -422,7 +422,7 @@ function collect(side: 'legacy' | 'react'): Record<string, unknown> {
   return out;
 }
 
-test('commits, checks and GitHub text: the React components match the golden', { skip, timeout: 120_000 }, () => {
+test('commits, checks and GitHub text: the React components match the golden', { skip }, () => {
   // The goldens were captured with git-graph-render.js loaded: the page's relative time.
   const page = unchecked<{ gitGraphFormatRelative?: typeof formatRelative }>(window);
   page.gitGraphFormatRelative = formatRelative;

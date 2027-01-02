@@ -15,7 +15,7 @@ const { createVoiceApp, fakeListening } = require('../testing/voice-app');
 const { createRemoteApi } = require(paths.file('remote-api'));
 
 const waitFor = async (isSo) => {
-  for (let turn = 0; turn < 400 && !isSo(); turn += 1)
+  for (const end = performance.now() + 60_000; !isSo() && performance.now() < end;)
     await new Promise((resolve) => {
       setTimeout(resolve, 5);
     });

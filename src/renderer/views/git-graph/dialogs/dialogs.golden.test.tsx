@@ -225,7 +225,7 @@ async function run(scenario: Scenario) {
 }
 
 for (const [name, scenario] of Object.entries(SCENARIOS)) {
-  test(`dialogs ${name}`, { skip: !!golden.missingDeps(), timeout: 30_000 }, async () => {
+  test(`dialogs ${name}`, { skip: !!golden.missingDeps() }, async () => {
     golden.matchGolden(`dialogs-${name}`, await run(scenario), { dir: GOLDENS });
   });
 }

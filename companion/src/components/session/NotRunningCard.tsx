@@ -4,12 +4,24 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import { chrome, colors, spacing } from '@/theme';
 
+/** What is said of a session that nothing can be done with. */
+function Over({ title, text }: { title: string; text?: string }) {
+  return (
+    <View style={styles.card}>
+      <Text style={styles.title}>{title}</Text>
+      {text ? <Text style={styles.text}>{text}</Text> : null}
+    </View>
+  );
+}
+
 /**
  * In place of the composer when the session is not running: resume it, resume
- * it with options, or fork it. A plain terminal that ended has nothing to resume.
+ * it with options, or fork it. A plain terminal that ended has nothing to
+ * resume, nor has a session with nothing saved.
  */
 export function NotRunningCard({
   terminal,
+  unsaved = false,
   starting,
   forkable = true,
   onResume,
@@ -17,6 +29,8 @@ export function NotRunningCard({
   onFork,
 }: {
   terminal: boolean;
+  /** The computer has no conversation to go on from. */
+  unsaved?: boolean;
   starting: boolean;
   /** False for a CLI whose sessions cannot be forked yet (OpenCode). */
   forkable?: boolean;
@@ -24,13 +38,8 @@ export function NotRunningCard({
   onOptions: () => void;
   onFork: () => void;
 }) {
-  if (terminal) {
-    return (
-      <View style={styles.card}>
-        <Text style={styles.title}>This terminal has ended.</Text>
-      </View>
-    );
-  }
+  if (terminal) return <Over title="This terminal has ended." />;
+  if (unsaved) return <Over title="Nothing to resume" text="This session has no saved conversation to go on from. Start a new session." />;
   return (
     <View style={styles.card}>
       <Text style={styles.title}>Closed</Text>

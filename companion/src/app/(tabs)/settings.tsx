@@ -27,6 +27,10 @@ import { colors } from '@/theme';
 /** How long the setting a search result led to stays marked. */
 const FOUND_MS = 2000;
 
+// The page a phone has open and the last asking of the palette it answered, kept while the screens are drawn anew
+// (Android's display size, app/_layout.tsx).
+const kept: { page: IndexKey | null; went?: string } = { page: null };
+
 /**
  * The Settings tab. A phone opens on the list of the pages in groups, and each
  * opens in its place under a bar with the way back; a computer has them in an
@@ -44,7 +48,7 @@ export default function SettingsScreen() {
   const improver = useCapability('get-prompt-improver-settings');
   const settings = useGlobalSettings().data;
   // null is the list of the pages, which only a phone has.
-  const [page, setPage] = useState<IndexKey | null>(ON_COMPUTER ? 'computer' : null);
+  const [page, setPage] = useState<IndexKey | null>(ON_COMPUTER ? 'computer' : kept.page);
   const selected = page ?? 'computer';
   const onPage = !ON_COMPUTER && page !== null;
   const installers = useCapability('save-installer');
@@ -54,7 +58,10 @@ export default function SettingsScreen() {
   const [found, setFound] = useState<{ id: string } | null>(null);
   // The command palette leads to a tab, or to one setting on it: `at` tells one asking from the next.
   const asked = useLocalSearchParams<{ tab?: PhoneSettingsTab; setting?: string; at?: string }>();
-  const [went, setWent] = useState<string | undefined>(undefined);
+  const [went, setWent] = useState<string | undefined>(ON_COMPUTER ? undefined : kept.went);
+  useEffect(() => {
+    Object.assign(kept, { page, went });
+  }, [page, went]);
   if (asked.at !== went) {
     setWent(asked.at);
     if (asked.tab) {

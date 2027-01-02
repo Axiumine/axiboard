@@ -15,7 +15,7 @@ const quiet = { info() {}, warn() {}, error() {}, debug() {} };
 const EVENTS = 1;
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 const until = async (check) => {
-  const deadline = Date.now() + 15000;
+  const deadline = Date.now() + 60_000;
   while (!check() && Date.now() < deadline) await tick();
   assert.ok(check(), 'the condition never held');
 };

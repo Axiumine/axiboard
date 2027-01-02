@@ -82,7 +82,7 @@ export function SessionWindow({ sessionId: opened }: { sessionId: string }) {
         title={session ? sessionTitle(session) : 'Session'}
         subtitle={session ? sessionSubtitle(session, { track, state, working }) : ''}
         state={state}
-        onMore={session ? () => setActions(true) : undefined}
+        onMore={session && !data.gone ? () => setActions(true) : undefined}
         onFind={shown === 'chat' || running ? () => setFinding(!finding) : undefined}
         finding={finding}
         tab={shown}

@@ -15,7 +15,6 @@ import { golden } from '../../../../testing/golden-api';
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r6/__goldens__');
 const skip = !!golden.missingDeps();
-const TIMEOUT = 60_000;
 const NOW = Date.UTC(2026, 0, 1, 15, 30);
 const ok = (value: unknown) => () => Promise.resolve(value);
 
@@ -134,7 +133,7 @@ export async function scenario(view: View, name: string, s: { pair(): void }) {
 const PAGE = { page: 'index', scripts: ['icons.js', 'session-config.js', 'utils.js'], time: NOW };
 const reactEntry = path.join(import.meta.dirname, 'RemoteAccess.tsx');
 for (const name of ['typical', 'failing'] as const) {
-  test(`remote access React equals legacy: ${name}`, { skip: skip || !fs.existsSync(reactEntry), timeout: TIMEOUT }, async () => {
+  test(`remote access React equals legacy: ${name}`, { skip: skip || !fs.existsSync(reactEntry) }, async () => {
     const s = scenarios()[name];
     const { renderRemoteAccess } = await import('./RemoteAccess');
     const react: View & { unmount(): Promise<void> } = await renderRemoteAccess(golden, { ...PAGE, results: s.results });

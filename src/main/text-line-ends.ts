@@ -31,8 +31,9 @@ const kindsOf = (lines: readonly Line[]): Set<string> => new Set(lines.flatMap((
 const phoneSave = new AsyncLocalStorage<true>();
 
 /**
- * Runs `call` as what `who` asked. A phone's editor writes LF whatever the file has, and offers no other choice: what
- * it saves is never a change of every line end, not even of a text it did not touch.
+ * Runs `call` as what `who` asked. A phone's editor (Axiboard Remote's too) writes LF whatever the file has, and offers
+ * no other choice: what it saves is never a change of line ends, not of a text it did not touch, nor of a file with
+ * one kind of them.
  */
 export function savingFor<T>(who: SessionOrigin, call: () => T): T {
   return who === 'phone' ? phoneSave.run(true, call) : call();
@@ -117,11 +118,14 @@ function withEndsOf(old: readonly Line[], edited: readonly Line[]): string {
 
 /**
  * What to write over `disk` for `edited`, the text an editor sends. A file with one kind of line end gets the editor's
- * text as it is; so does one whose every line end the user changed.
+ * text as it is, unless the editor is a phone's, which cannot have that kind; so does one whose every line end the user
+ * changed.
  */
 export function keepLineEnds(disk: string, edited: string): string {
   const old = linesOf(disk);
-  if (kindsOf(old).size < 2) return edited;
+  const kinds = kindsOf(old).size;
+  // With no line end there is none to keep.
+  if (kinds === 0 || (kinds === 1 && !phoneSave.getStore())) return edited;
   const now = linesOf(edited);
   const sent = kindsOf(now);
   if (isChosen(disk, edited, sent)) return edited;

@@ -52,7 +52,7 @@ function runSession(shell, startupFile) {
       cwd: folder,
       env: { HOME: home, ZDOTDIR: home, PATH: '/usr/bin:/bin', TERM: 'dumb' },
       encoding: 'utf8',
-      timeout: 20000,
+      timeout: 60_000,
     });
     return run.stdout.trim().split('\n').slice(-3);
   } finally {

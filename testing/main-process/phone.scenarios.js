@@ -171,8 +171,8 @@ test('the notices and the alerts a phone reads and marks go to the session notic
 test('a phone runs a schedule, lists and makes folders, and edits the plan through main', async () => {
   const ctx = await fresh({ 'projects.changePlanLine': (/** @type {unknown[]} */ ...args) => ({ planLine: args }), 'projects.addProjectFileBytes': (/** @type {unknown[]} */ ...args) => ({ added: args }) });
   const methods = methodsOf(ctx);
-  Object.assign(ctx.first('createSessionLauncher').result, { runSchedule: (/** @type {string} */ id, /** @type {unknown} */ trusted) => ({ ran: id, trusted }) });
-  assert.deepEqual(methods['run-schedule'](client, 'sched-1'), { ran: 'sched-1', trusted: undefined });
+  Object.assign(ctx.first('createSessionLauncher').result, { runSchedule: (/** @type {string} */ id, /** @type {object} */ trusted) => ({ ran: id, trusted }) });
+  assert.deepEqual(methods['run-schedule'](client, 'sched-1'), { ran: 'sched-1', trusted: { unseen: true } });
   // Run now at Axiboard Server's interface is a person's start: its session is attended like any other of theirs.
   assert.deepEqual(methods['run-schedule']({ device: { id: 'desktop' } }, 'sched-1'), { ran: 'sched-1', trusted: { origin: 'terminal' } });
   const base = tmpDir('folders');

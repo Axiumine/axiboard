@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, it } from '@jest/globals';
 
-import { FIT_BY_DEFAULT, fitNote, sizeLabel } from '../defaults';
+import { FIT_BY_DEFAULT, MIN_FIT_ROWS, fitNote, fitRows, sizeLabel } from '../defaults';
 
 describe('terminal defaults', () => {
   it('opens at the computer size: Fit to phone starts off', () => {
@@ -12,6 +12,11 @@ describe('terminal defaults', () => {
   it('says which computer a fit resizes', () => {
     expect(fitNote('Test Mac')).toBe('Also resizes the terminal on Test Mac');
     expect(fitNote(undefined)).toBe('Also resizes the terminal on the computer');
+  });
+
+  it('asks for the rows that are seen, and never too few to work with', () => {
+    expect(fitRows(30)).toBe(30);
+    expect(fitRows(5)).toBe(MIN_FIT_ROWS);
   });
 
   it('labels a size as columns by rows', () => {

@@ -43,11 +43,24 @@ function shellOf({ effectiveSettings }: AgentPreflightWiringDeps, projectPath: s
   return { path, args: [...args], isWsl: isWslShell(path) };
 }
 
+/** Whether a local.sh may do something. The one every project is made with has comments and blank lines only. */
+function runsSomething(file: string): boolean {
+  try {
+    return fs
+      .readFileSync(file, 'utf8')
+      .split('\n')
+      .some((line) => !/^\s*(#|$)/.test(line));
+  } catch {
+    return true;
+  }
+}
+
 async function folderOf(deps: AgentPreflightWiringDeps, projectId: string | null, projectPath: string): Promise<PreflightFolder> {
   const { preLaunchCmd } = fieldsOf(deps.effectiveSettings(projectPath));
+  const envFiles = projectId ? await deps.projects.envFilesFor(projectId, projectPath).catch(() => []) : [];
   return {
     projectAccount: projectId ? deps.projects.claudeAccountOf(projectId) : null,
-    envFiles: projectId ? await deps.projects.envFilesFor(projectId, projectPath).catch(() => []) : [],
+    envFiles: envFiles.filter(runsSomething),
     hasPreLaunch: typeof preLaunchCmd === 'string' && preLaunchCmd.trim() !== '',
     shell: shellOf(deps, projectPath).path,
   };

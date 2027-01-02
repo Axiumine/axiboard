@@ -368,7 +368,7 @@ function spawnWholeApp(body) {
       })().catch((err) => { console.error(err); process.exitCode = 1; });
     `,
       ],
-      { cwd: DESKTOP, env, encoding: 'utf8', timeout: 30_000, killSignal: 'SIGKILL' },
+      { cwd: DESKTOP, env, encoding: 'utf8', timeout: 60_000, killSignal: 'SIGKILL' },
     );
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

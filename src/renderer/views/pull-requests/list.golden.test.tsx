@@ -469,10 +469,10 @@ function collect(side: 'legacy' | 'react'): Record<string, unknown> {
   return out;
 }
 
-test('the list: the builders of tab.ts (the legacy names) match the golden', { skip, timeout: 120_000 }, () => {
+test('the list: the builders of tab.ts (the legacy names) match the golden', { skip }, () => {
   golden.matchGolden('list', { cases: collect('legacy') }, { dir: GOLDENS });
 });
 
-test('the list: the React components and helpers match the golden', { skip, timeout: 120_000 }, () => {
+test('the list: the React components and helpers match the golden', { skip }, () => {
   golden.matchGolden('list', { cases: collect('react') }, { dir: GOLDENS });
 });

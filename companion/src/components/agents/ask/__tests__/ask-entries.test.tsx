@@ -79,7 +79,7 @@ describe('the way back of an answer', () => {
       await new Promise((resolve) => setTimeout(resolve, 2600));
     });
     expect(textsOf(screen)).toEqual(['Insert in “Fix the basket”']);
-  }, 10_000);
+  });
 
   it('copies it where it cannot be inserted', async () => {
     desktop.answers['get-agent-ask-origin'] = () => ({ sessionId: 's0', title: 'Shell', canInsert: false });

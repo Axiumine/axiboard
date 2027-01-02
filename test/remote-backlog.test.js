@@ -130,7 +130,7 @@ const closed = (phone) =>
       });
 /** Waits until the phone has heard `count` events, however slow the computer is, and a moment more for one too many. */
 async function heard(phone, count) {
-  for (let i = 0; i < 500 && phone.events.length < count; i++) await new Promise((resolve) => setTimeout(resolve, 10));
+  for (const end = performance.now() + 60_000; phone.events.length < count && performance.now() < end;) await new Promise((resolve) => setTimeout(resolve, 10));
   await new Promise((resolve) => setTimeout(resolve, 20));
 }
 

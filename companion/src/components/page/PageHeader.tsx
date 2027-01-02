@@ -45,7 +45,8 @@ export function PageHeader({ title, children }: { title: string; children?: Reac
   return (
     <View style={[styles.header, { paddingTop: top + spacing.xs }]}>
       <View style={styles.bar}>
-        <Text style={styles.title} numberOfLines={1} maxFontSizeMultiplier={1.4} accessibilityRole="header">
+        {/* Smaller rather than cut: a narrow sidebar's header can have five buttons. */}
+        <Text style={styles.title} numberOfLines={1} maxFontSizeMultiplier={1.4} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header">
           {title}
         </Text>
         {children}

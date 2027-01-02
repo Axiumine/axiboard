@@ -21,7 +21,6 @@ import { golden } from '../../../../testing/golden-api';
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r2/__goldens__');
 const missing: string = golden.missingDeps();
 const skip = !!missing;
-const TIMEOUT = 60_000;
 const NOW = Date.UTC(2026, 0, 1, 15, 30);
 const URL = 'http://localhost/prompt-improver.html?token=t-1';
 
@@ -181,7 +180,7 @@ function setup(view: View) {
 
 const reactEntry = path.join(import.meta.dirname, 'PromptImprover.tsx');
 for (const name of Object.keys(scenarios())) {
-  test(`prompt improver window React equals legacy: ${name}`, { skip: skip || !fs.existsSync(reactEntry), timeout: TIMEOUT }, async () => {
+  test(`prompt improver window React equals legacy: ${name}`, { skip: skip || !fs.existsSync(reactEntry) }, async () => {
     const s = must(scenarios()[name]);
     const { renderPromptImproverWindow } = await import('./PromptImprover');
     const react: View & { unmount(): Promise<void> } = await renderPromptImproverWindow(golden, { url: URL, results: s.results, time: NOW });
@@ -369,7 +368,7 @@ function mainResults(improve: ReturnType<typeof deferred>) {
   };
 }
 
-test('prompt improver main window React equals legacy', { skip: skip || !fs.existsSync(path.join(import.meta.dirname, 'PromptImproverMain.tsx')), timeout: TIMEOUT }, async () => {
+test('prompt improver main window React equals legacy', { skip: skip || !fs.existsSync(path.join(import.meta.dirname, 'PromptImproverMain.tsx')) }, async () => {
   const log: unknown[][] = [];
   const improve = deferred();
   const { renderPromptImproverMain } = await import('../../../../testing/page-names/views/prompt-improver/PromptImproverMain');

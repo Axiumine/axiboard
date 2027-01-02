@@ -25,6 +25,7 @@ const dataDir = path.join(home, 'data');
 const { addSink } = require(srcPaths.file('broadcast'));
 const { createIdeBridge } = require(srcPaths.file('ide-bridge-server'));
 const bridge = require(srcPaths.file('mcp-bridge'));
+const { savingFor } = require(srcPaths.file('text-line-ends'));
 
 const log = { info() {}, debug() {}, warn() {}, error() {} };
 const events = [];
@@ -135,6 +136,20 @@ test('the first answer wins, and every client hears it was answered', async () =
   assert.deepEqual(bridge.listPendingDiffs(), []);
   bridge.shutdownMcpServer('s-first');
   claude.close();
+});
+
+test('a change a phone accepts with edits keeps the line ends it was proposed with: its editor sends LF alone', async () => {
+  events.length = 0;
+  const file = path.join(home, 'crlf.js');
+  fs.writeFileSync(file, 'a\r\nb\r\n');
+  const claude = await cli('s-crlf');
+  const reply = claude.call('openDiff', { ...diffArgs(file), new_file_contents: 'a\r\nB\r\n' });
+  await until(() => events.length === 1);
+  savingFor('phone', () => bridge.resolvePendingDiff('s-crlf', events[0][2], 'accept-edited', 'a\nB\nc\n'));
+  assert.deepEqual(
+    (await reply).result.content.map((one) => one.text),
+    ['FILE_SAVED', 'a\r\nB\r\nc\r\n'],
+  );
 });
 
 test('a file, a closed tab, all tabs closed, and diagnostics', async () => {

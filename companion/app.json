@@ -2,7 +2,7 @@
   "expo": {
     "name": "Axiboard",
     "slug": "axiboard-mobile",
-    "version": "2.1.5",
+    "version": "2.1.7",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "axiboard",
@@ -153,7 +153,8 @@
         }
       ],
       "./plugins/with-display-metrics",
-      "./plugins/with-multi-window"
+      "./plugins/with-multi-window",
+      "./plugins/with-system-look"
     ],
     "experiments": {
       "typedRoutes": true,

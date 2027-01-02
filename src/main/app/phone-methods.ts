@@ -33,7 +33,7 @@ export interface PhoneMethodsDeps {
   terminalFanout: ReturnType<typeof import('../terminal-fanout').createTerminalFanout>;
   sessionNotices: ReturnType<NoticesModule['createSessionNotices']>;
   sessionAlerts: { opened: (sessionId: string) => unknown; snapshot: () => unknown };
-  launcher: () => { runSchedule: (scheduleId: string, trusted?: { origin: 'terminal' }) => unknown };
+  launcher: () => { runSchedule: (scheduleId: string, trusted: { origin: 'terminal' } | { unseen: boolean }) => unknown };
   projects: {
     changePlanLine: (projectId: string, line: { kind: string; lineNo: number; expected: unknown }, change: { done: boolean } | { text: unknown }) => unknown;
     addProjectFileBytes: (projectId: string, name: string, bytes: Buffer) => unknown;
@@ -95,8 +95,9 @@ function sessionMethods({ sessionNotices, sessionAlerts, launcher }: PhoneMethod
     },
     'get-session-alerts': () => sessionAlerts.snapshot(),
     'list-pending-diffs': () => listPendingDiffs(),
-    // From Axiboard Server's own interface a person started it, and is there to answer for it (remote-launch.ts).
-    'run-schedule': (client: ClientHandle, scheduleId: string) => launcher().runSchedule(scheduleId, originOfClient(client) === 'terminal' ? { origin: 'terminal' } : undefined),
+    // From Axiboard Server's own interface a person started it, and is there to answer for it; from a phone nobody at
+    // the computer sees it fail (remote-launch.ts).
+    'run-schedule': (client: ClientHandle, scheduleId: string) => launcher().runSchedule(scheduleId, originOfClient(client) === 'terminal' ? { origin: 'terminal' } : { unseen: true }),
     'mcp-diff-response': (_client: ClientHandle, sessionId: string, diffId: string, action: string) => ({ ok: resolvePendingDiff(sessionId, diffId, action, null) }),
     'mcp-diff-accept-edited': (_client: ClientHandle, sessionId: string, diffId: string, content: string) => ({ ok: resolvePendingDiff(sessionId, diffId, 'accept-edited', content) }),
   };

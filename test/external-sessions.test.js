@@ -100,7 +100,7 @@ test('a no starts nothing, and is told as a no', async () => {
   assert.equal(app.launches.length, 0);
 });
 
-test('an answer that comes later starts it all the same, and check_request tells', { timeout: 10_000 }, async (t) => {
+test('an answer that comes later starts it all the same, and check_request tells', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const app = make();
   const call = app.use('start_session', WORK);

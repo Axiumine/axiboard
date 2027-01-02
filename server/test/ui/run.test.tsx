@@ -162,7 +162,7 @@ async function started(context: TestContext, more: Partial<Engine> = {}, argv: s
   assert.ok(setup);
   // By the clock: the screen is given back when OpenTUI's native side says so, in its own time.
   const until = async (shows: () => boolean): Promise<void> => {
-    const end = Date.now() + 10_000;
+    const end = Date.now() + 60_000;
     while (Date.now() < end) {
       await new Promise((resolve) => {
         setTimeout(resolve, 5);

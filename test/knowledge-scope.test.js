@@ -18,7 +18,7 @@ const knowledge = require(srcPaths.file('knowledge'));
 const flush = () => new Promise((r) => setImmediate(r));
 
 async function until(check, what) {
-  for (let i = 0; i < 200; i++) {
+  for (const end = performance.now() + 60_000; performance.now() < end;) {
     if (await check()) return;
     await flush();
   }

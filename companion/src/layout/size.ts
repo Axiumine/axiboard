@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { createContext, useContext } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { Platform, useWindowDimensions } from 'react-native';
 
 /** Window size classes, aligned with Material's: phones, small tablets and split screens, full tablets. */
 export type LayoutClass = 'compact' | 'medium' | 'expanded';
@@ -43,6 +43,15 @@ export const isLowWindow = (height: number): boolean => height < 480;
 /** How much bigger than usual the phone asks for text to be, in its settings: 1 where it does not. */
 export function useTextScale(): number {
   return useWindowDimensions().fontScale;
+}
+
+/**
+ * Pixels per dp, which Android's display size setting changes under a running app; always 0 elsewhere, where nothing is
+ * to be drawn anew (a computer's changes with its zoom).
+ */
+export function useDisplaySize(): number {
+  const { scale } = useWindowDimensions();
+  return Platform.OS === 'android' ? scale : 0;
 }
 
 /** The class of the area now (it follows rotation, Split View, multi-window and a Surface Duo's screens). */

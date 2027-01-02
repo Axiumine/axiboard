@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { DiffBody } from '@/components/git/DiffBody';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useOnFront } from '@/components/git/useReadOnReturn';
 import { lineDiff } from '@/git/history';
 import { request, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
@@ -25,10 +27,16 @@ export default function FileDiffScreen() {
     detail?: string;
   }>();
   const online = useConnection((s) => s.status.state === 'online');
+  const insets = useSafeAreaInsets();
   const change = useQuery({
     queryKey: ['timeline-diff', root, path, hash || null, repoPath, oldPath],
     queryFn: () => request<Change>('get-file-timeline-diff', [root, path, hash || null, repoPath || null, oldPath || null]),
     enabled: online && !!root && !!path,
+  });
+  // A change not committed yet may have moved on while the app was away; a commit's never does.
+  const queryClient = useQueryClient();
+  useOnFront(() => {
+    if (!hash) void queryClient.invalidateQueries({ queryKey: ['timeline-diff', root, path, null, repoPath, oldPath] }, { cancelRefetch: false });
   });
   const lines = useMemo(() => (change.data?.ok ? lineDiff(change.data.oldContent || '', change.data.newContent || '') : []), [change.data]);
 
@@ -36,7 +44,11 @@ export default function FileDiffScreen() {
   if (change.isLoading) body = <ActivityIndicator style={{ margin: spacing.xl }} color={colors.accent} />;
   else if (!change.data?.ok) body = <Text style={styles.note}>{change.data?.error || 'Could not read this change.'}</Text>;
   else {
-    body = <ScrollView style={styles.body}>{lines.length ? <DiffBody lines={lines} style={styles.line} contentStyle={styles.content} /> : <Text style={styles.line}>No differences.</Text>}</ScrollView>;
+    body = (
+      <ScrollView style={styles.body} contentContainerStyle={{ paddingBottom: insets.bottom }}>
+        {lines.length ? <DiffBody lines={lines} style={styles.line} contentStyle={styles.content} /> : <Text style={styles.line}>No differences.</Text>}
+      </ScrollView>
+    );
   }
 
   return (

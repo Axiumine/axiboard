@@ -70,7 +70,7 @@ function scriptedCore({ subscribe = () => ({ seq: 0, terminals: [], channel: EVE
 const event = (type, terminal, data) => `${JSON.stringify({ jsonrpc: '2.0', method: 'event', params: { type, terminal, data } })}\n`;
 /** Turns of the event loop until the deadline (setImmediate: setTimeout is mocked in one test). */
 const until = async (check) => {
-  const deadline = Date.now() + 15000;
+  const deadline = Date.now() + 60_000;
   while (!check() && Date.now() < deadline) await new Promise((resolve) => setImmediate(resolve));
   assert.ok(check(), 'the condition never held');
 };

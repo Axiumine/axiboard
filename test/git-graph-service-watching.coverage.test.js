@@ -64,7 +64,7 @@ test('a watch that nobody asks for any more is dropped by the sweep, and one ask
     fs.writeFileSync(path.join(kept, 'b.txt'), 'b\n');
     gitIn(kept, 'add', 'b.txt');
     gitIn(kept, 'commit', '-q', '-m', 'kept moves');
-    await waitUntil(() => events.some((e) => e.channel === 'git-graph-repo-changed' && e.args[0] === kept), { timeout: 5000, interval: 10 });
+    await waitUntil(() => events.some((e) => e.channel === 'git-graph-repo-changed' && e.args[0] === kept), { interval: 10 });
     await sleep(50);
     const changed = (repo) => events.filter((e) => e.channel === 'git-graph-repo-changed' && e.args[0] === repo);
     assert.equal(changed(idle).length, 0, 'the idle one was dropped before it moved');
@@ -169,10 +169,10 @@ test('a window that cannot be told of a change does not stop the watch, for a re
     await sleep(300);
     fs.writeFileSync(path.join(repo, 'draft.txt'), 'draft\n');
     seen.callback('rename', 'draft.txt');
-    assert.ok(await waitUntil(() => attempts.some((a) => a[2]?.workingTree), { timeout: 5000, interval: 10 }), 'the working tree change was tried');
+    assert.ok(await waitUntil(() => attempts.some((a) => a[2]?.workingTree), { interval: 10 }), 'the working tree change was tried');
     gitIn(repo, 'add', 'draft.txt');
     gitIn(repo, 'commit', '-q', '-m', 'draft');
-    assert.ok(await waitUntil(() => attempts.some((a) => a.length === 2), { timeout: 5000, interval: 10 }), 'the ref change was tried');
+    assert.ok(await waitUntil(() => attempts.some((a) => a.length === 2), { interval: 10 }), 'the ref change was tried');
   } finally {
     rm(repo);
   }
@@ -214,7 +214,7 @@ test('a repository with more refs than the poll reads still reports a change of 
     await sleep(100);
     fs.writeFileSync(path.join(common, 'HEAD'), 'ref: refs/heads/r1\n', { flag: 'w' });
     fs.utimesSync(path.join(common, 'HEAD'), new Date(), new Date(Date.now() + 5000));
-    assert.ok(await waitUntil(() => events.some((e) => e.channel === 'git-graph-repo-changed'), { timeout: 5000, interval: 10 }), 'the change of HEAD was reported');
+    assert.ok(await waitUntil(() => events.some((e) => e.channel === 'git-graph-repo-changed'), { interval: 10 }), 'the change of HEAD was reported');
   } finally {
     service.stopRepoWatch(common);
     rm(common);

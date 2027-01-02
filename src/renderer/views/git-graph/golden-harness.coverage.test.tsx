@@ -246,7 +246,7 @@ describe('openView', () => {
     await expect(openView(golden, 'zzNone')).rejects.toThrow('no scenario zzNone');
   });
 
-  test("answers given as an object are the page's, and the stand-in of the plan panel does nothing whatever it is asked", { skip, timeout: 60_000 }, async () => {
+  test("answers given as an object are the page's, and the stand-in of the plan panel does nothing whatever it is asked", { skip }, async () => {
     SCENARIOS.zzHarness = { results: baseResults(LINEAR), steps: 'load' };
     const view = await openView(golden, 'zzHarness');
     try {

@@ -108,7 +108,7 @@ function runTerminal(shell, { startup, userEnv = () => ({}) }) {
     });
     const ask =
       ['echo "AX_VAR=$AX_VAR"', 'printenv AX_PLAIN | sed "s/^/AX_PLAIN=/"', 'echo "TRACE=$AX_TRACE"', 'echo "ZDOTDIR=${ZDOTDIR-unset}"', 'echo "HISTFILE=${HISTFILE-unset}"', 'echo "LEFT=$(env | grep -c ^AXIBOARD_)"', 'echo "ALIAS=$(alias sbalias >/dev/null 2>&1 && echo yes || echo no)"', 'exit'].join('\n') + '\n';
-    const run = spawnSync(shell, launch.args, { cwd: folder, env: launch.env, input: ask, encoding: 'utf8', timeout: 20000 });
+    const run = spawnSync(shell, launch.args, { cwd: folder, env: launch.env, input: ask, encoding: 'utf8', timeout: 60_000 });
     const answers = {};
     for (const line of run.stdout.split('\n')) {
       const m = line.match(/^(AX_VAR|AX_PLAIN|TRACE|ZDOTDIR|HISTFILE|LEFT|ALIAS)=(.*)$/);

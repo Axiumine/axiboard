@@ -8,6 +8,7 @@ import type { MockInstance } from 'vitest';
 
 vi.mock('./agents-page', () => ({ openAgentPage: vi.fn(), pickAgent: vi.fn() }));
 vi.mock('./ExportDialog', () => ({ openExportDialog: vi.fn() }));
+vi.mock('./RepositoryShareDialog', () => ({ openRepositoryShare: vi.fn() }));
 vi.mock('./ImportDialog', () => ({ openImportDialog: vi.fn() }));
 vi.mock('./learn-dialog', () => ({ openLearnDialog: vi.fn() }));
 vi.mock('../../app/shell/open-session', () => ({ launchNewSession: vi.fn() }));
@@ -32,6 +33,7 @@ import { openLearnDialog } from './learn-dialog';
 import { openAgentPage, pickAgent } from './agents-page';
 import { agentTabId, agentsData, selectedAgentId } from './agents-view-state';
 import { drafts, setDraft } from './instructions-draft';
+import { openRepositoryShare } from './RepositoryShareDialog';
 import { partly } from '../../../../testing/stand-in';
 import type { ClaudeAccount } from '../../state/claude-accounts';
 
@@ -239,6 +241,12 @@ test('the menu duplicates and opens the copy on Settings once the list has it', 
   await menu('Duplicate');
   expect(openAgentPage).toHaveBeenCalledWith('a2', 'settings');
   expect(agentsData.get().rows.map((row) => row.id)).toEqual(['a2']);
+});
+
+test('the menu shares the agent in a repository', async () => {
+  await show();
+  await menu('Share in a repository…');
+  expect(openRepositoryShare).toHaveBeenCalledExactlyOnceWith({ what: 'agent', id: 'a1', name: 'Reviewer' }, { opener: screen.getByRole('button', { name: 'More' }) });
 });
 
 test('the menu exports, archives and unarchives', async () => {

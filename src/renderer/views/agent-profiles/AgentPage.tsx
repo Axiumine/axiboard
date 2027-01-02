@@ -27,6 +27,8 @@ import { pickAgent } from './agents-page';
 import { useAgentProfile, type LoadedProfile } from './agents-store';
 import { agentTabId, agentsData, selectedAgentId } from './agents-view-state';
 import { LookPicker } from './LookPicker';
+import { REPOSITORY_WORDS } from './repository-words';
+import { openRepositoryShare } from './RepositoryShareDialog';
 import { whyNotStartable } from './startable';
 
 interface HeaderProps {
@@ -68,12 +70,13 @@ function Chips({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement {
   );
 }
 
-function showAgentMenu(agent: AgentProfile, anchor: Element): void {
+function showAgentMenu(agent: AgentProfile, anchor: HTMLElement): void {
   const isArchived = agent.status === 'archived';
   showContextMenu(
     [
       { label: 'Duplicate', icon: PICONS.file(13), onClick: () => void duplicateAgent(agent.id) },
       { label: 'Export…', icon: PICONS.folder(13), onClick: () => openExportDialog(agent) },
+      { label: REPOSITORY_WORDS.share, icon: PICONS.branch(13), onClick: () => openRepositoryShare({ what: 'agent', id: agent.id, name: agent.name }, { opener: anchor }) },
       { label: isArchived ? 'Unarchive' : 'Archive', icon: PICONS.archive(13), onClick: () => void setAgentStatus(agent.id, isArchived ? 'active' : 'archived') },
       { sep: true },
       { label: 'Delete…', icon: PICONS.trash(13), danger: true, onClick: () => void deleteAgent(agent) },

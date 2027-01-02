@@ -13,6 +13,8 @@ import { agentLaunches } from '../agents/agent-launch';
 import { offerAgents } from '../external/offered-agents';
 import * as claudeTrust from '../claude-trust';
 import { listPendingDiffs } from '../mcp-bridge';
+import { isRunning } from '../remote-launch';
+import { offerRestart } from '../remote-restart';
 import { wireAgentAsk } from './agent-ask-wiring';
 import { wireAgentQuality } from './agent-quality-wiring';
 import { wireAgentLearn } from './agent-learn-wiring';
@@ -25,6 +27,7 @@ import { wireAgentTrials } from './agent-trials-wiring';
 import { createMaintenance } from './maintenance-wiring';
 import { wireChecks } from './checks-wiring';
 import { SessionControlWiring } from './session-control-wiring';
+import { sessionLaunches } from './session-launches';
 import { CLIS_WITH_TOOLS } from './session-tools-server';
 import { attempt } from './steps';
 import type { SessionHost } from './session-boot-types';
@@ -43,17 +46,33 @@ function agentStartCheck(host: SessionHost, agents: ReturnType<typeof createAgen
   return preflight;
 }
 
-export function bootLauncher(host: SessionHost) {
-  const { getHandler, effectiveSettings, activeSessions, sessionConfig, getCachedSession, notifyRendererProjectsChanged, createSessionLauncher, dbModule, projects } = host;
-  const { ipcMain, sessionIndexer, transcripts, guarded, guardedEvent, emit, addSink, windowOfPage, log, appUpdates } = host;
-  // Start, resume or fork a session with an id minted here, through the same open-terminal handler the window uses.
+/** Start, resume or fork a session with an id minted here, through the same open-terminal handler the window uses. `late` reads what is made after it. */
+function launcherOf(host: SessionHost, late: Pick<Parameters<SessionHost['createSessionLauncher']>[0], 'resolveScheduleLaunch' | 'missingCli'>) {
+  const { getHandler, effectiveSettings, activeSessions, sessionConfig, getCachedSession, notifyRendererProjectsChanged, createSessionLauncher } = host;
+  const launchKept = (id: string) => sessionLaunches.again(id, getCachedSession);
   const sessionLauncher = createSessionLauncher({
+    ...late,
+    launchKept,
     openTerminal: (...args: unknown[]) => present(getHandler('open-terminal'), 'handler of open-terminal').fn(null, ...args),
     effectiveSettings,
     activeSessions,
     sessionConfig,
     getCachedSession,
     onLaunched: () => notifyRendererProjectsChanged('sessions'),
+  });
+  offerRestart({
+    launchKept,
+    isRunning: (id) => isRunning(activeSessions, id),
+    stop: async (id) => fieldsOf(await present(getHandler('stop-session'), 'handler of stop-session').fn(null, id)),
+    launch: (spec, trusted) => sessionLauncher.launch(spec, trusted),
+  });
+  return sessionLauncher;
+}
+
+export function bootLauncher(host: SessionHost) {
+  const { effectiveSettings, activeSessions, notifyRendererProjectsChanged, dbModule, projects } = host;
+  const { ipcMain, sessionIndexer, transcripts, guarded, guardedEvent, emit, addSink, windowOfPage, log, appUpdates } = host;
+  const sessionLauncher = launcherOf(host, {
     resolveScheduleLaunch: (id) => activity.scheduling.resolveScheduleLaunch(id),
     missingCli: (cli, projectId, projectPath) => preflight.missingCli(cli, projectId, projectPath),
   });

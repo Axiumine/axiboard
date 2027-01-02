@@ -3,7 +3,7 @@
 // Restarts an agent session: stops it, waits until the computer has seen it end and resumes it, so that its shell loads
 // local.sh again. For the Preload tab and the Overview, which ask the user first.
 import { projectSessions, type Project } from '@/projects/model';
-import { request, useConnection } from '@/store/connection';
+import { hasCapability, request, useConnection } from '@/store/connection';
 import { sessionState } from './model';
 
 /** It was not running any more, and nothing was done. */
@@ -33,9 +33,12 @@ async function hasEnded(sessionId: string): Promise<boolean> {
 
 async function restart(project: Project, sessionId: string): Promise<void> {
   if (!(await isRunning(sessionId))) throw new SessionOver('This session is not running any more.');
-  // The computer resumes for a device only what it has a conversation of: another one would be stopped and lost.
+  // With no conversation yet there is nothing to resume: the computer starts it again with what it was started with.
   if (!projectSessions(project).some((session) => session.sessionId === sessionId)) {
-    throw new Error('This session has no conversation to go back to yet: restart it on the computer.');
+    if (!hasCapability(useConnection.getState().status, 'restart-session')) throw new Error('This session has no conversation to go back to yet: restart it on the computer.');
+    const again = await request('restart-session', [sessionId], { timeoutMs: STOP_STEP_MS * STOP_STEPS + 20_000 });
+    if (again.error) throw new Error(again.error);
+    return;
   }
   const stopped = await request<{ ok?: boolean; error?: string } | null>('stop-session', [sessionId]);
   if (!stopped?.ok || !(await hasEnded(sessionId))) throw new Error(stopped?.error || 'The session did not stop, so it was not resumed.');

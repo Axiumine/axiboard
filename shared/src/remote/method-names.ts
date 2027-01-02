@@ -216,6 +216,7 @@ const REMOTE_METHODS = [
   'reset-overview-layout',
   'resize-merge-queue-dashboard',
   'resolve-schedule-launch',
+  'restart-session',
   'restart-task',
   'restore-agent-revision',
   'restore-agent-squad',

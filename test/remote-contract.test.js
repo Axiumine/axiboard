@@ -77,6 +77,7 @@ const REMOTE_MODULES = [
 for (const name of REMOTE_MODULES) desktop(name);
 // Its methods come with what main gives it (app/handoff-wiring.ts).
 desktop('remote-handoff').offerContinuation({ plan: async () => ({ error: '' }), write: async () => ({ error: '' }), launch: async () => ({ error: '' }), links: () => ({}) });
+desktop('remote-restart').offerRestart({ launchKept: () => null });
 desktop('remote-squad').offerSquadMessages(() => ({ error: '' }));
 // And these with the app's dictation (main.ts).
 desktop('remote-dictation').offerDictation({ open: () => null, isReady: async () => false });

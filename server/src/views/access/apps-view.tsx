@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // "Apps outside Axiboard": whether they may use Axiboard's tools, at which address, and which app may do what.
-import type { ExternalAppsState, ExternalClient, NewClient } from '../../../../src/common/external-apps';
+import type { ExternalAppsState, ExternalClient, NewClient } from '@axiboard/shared/external-apps';
 import { useState, type ReactNode } from 'react';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useCopy } from '../../ui/clipboard';

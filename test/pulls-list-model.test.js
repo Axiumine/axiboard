@@ -352,6 +352,8 @@ describe('the names, the order and the words of the list', () => {
 
   it('names one, several or no state where there are none', () => {
     assert.equal(emptyText(['merged']), 'No merged pull requests');
+    assert.equal(emptyText(['merged'], ['ann', 'bob']), 'No merged pull requests by ann or bob');
+    assert.equal(emptyText(['open'], [], 'login *.sql'), 'No open pull requests matching “login *.sql”');
     assert.equal(emptyText(['draft', 'closed', 'merged']), 'No draft, closed or merged pull requests');
     // The app keeps one choice on: with none there is no state to name.
     assert.equal(emptyText([]), 'No  pull requests');

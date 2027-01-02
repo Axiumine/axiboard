@@ -10,8 +10,10 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View
 import { mono } from '@/components/git/diff-style';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { PullRequestFiles } from '@/components/pulls/PullRequestFiles';
+import { Marked, PeopleChoices, PullsSearchField, PullsSearchLine } from '@/components/pulls/PullsSearch';
 import { openInAppBrowser } from '@/components/pulls/PullRequestWebPage';
 import { Sheet, type SheetOption } from '@/components/Sheet';
+import { useDebounced } from '@/files/useDebounced';
 import { useChosenRemotes } from '@/git/chosen-remotes';
 import { repoColors, repoLabel, type RepoRef } from '@/git/repo-choice';
 import type { Project } from '@/projects/model';
@@ -28,6 +30,7 @@ import {
   inAppWebUrl,
   mergeRepoPullRequests,
   morePages,
+  PAGE_SIZE,
   pagedWords,
   pageStates,
   PR_FILTERS,
@@ -46,7 +49,9 @@ import {
   type PullRequestRepo,
   type RepoPullRequests,
 } from '@/pulls/model';
-import { pagesKey, reloadPullRequests, runPullRequestAction, setPullNotice, useOpenPullRequestsMany, usePagedPullRequestsMany, usePullNotice, type Notice, type PullTarget } from '@/pulls/queries';
+import { candidatesOf, narrow, promptCopied, promptOf, promptTitle, rowKey } from '@/pulls/narrowed';
+import { pagesKey, reloadPullRequests, runPullRequestAction, setPullNotice, useOpenPullRequestsMany, usePagedPullRequestsMany, usePullNotice, type Notice, type PageCursor, type PullTarget } from '@/pulls/queries';
+import { retryTexts, textsKey, useSearchTexts } from '@/pulls/texts';
 import { openPullRequestWindow, windowActionLabel } from '@/pulls/web';
 import { relativeTime } from '@/sessions/model';
 import { useCapability, useConnection } from '@/store/connection';
@@ -54,6 +59,7 @@ import { colors, spacing } from '@/theme';
 import { useCanOpenWindows } from '@/windows/open';
 import { DEVICE } from '@/shell/words';
 import { useTabScroll } from '../useTabScroll';
+import { PR_PROMPTS, prParseSearch, prPeopleChoices, prPeopleLabel, prSearchWhereText, type Search, type SearchWhere } from '@axiboard/shared/pulls-search';
 
 const STATE_ICONS: Record<PrStatus, { name: keyof typeof Ionicons.glyphMap; color: string; label: string }> = {
   open: { name: 'git-pull-request', color: colors.running, label: 'Open' },
@@ -72,9 +78,13 @@ const BADGE_COLORS: Record<Badge['tone'], { color: string; background: string }>
 /** A pull request and the folder of the repository it is in: with several repositories shown, a number alone names none. */
 type RepoPr = { folder: string; pr: PullRequest };
 
-type Menu = { kind: 'filter' } | { kind: 'remote' } | ({ kind: 'row' } & RepoPr);
+type Menu = { kind: 'filter' } | { kind: 'remote' } | { kind: 'people' } | { kind: 'prompt' } | ({ kind: 'row' } & RepoPr);
 
 const STALE_MS = 60_000;
+/** With the search or People on, the pages of closed and merged ones are longer: few of each are shown. */
+const NARROWED_PAGE_SIZE = 100;
+/** The list follows the search a moment after the typing stops. */
+const PAUSE_MS = 200;
 
 /** The sentence for a repository whose pull requests could not be read. */
 function failureText(listing: OpenListing | undefined): string {
@@ -110,6 +120,15 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
   const [filter, setFilter] = useState<PrFilterKey[]>([...DEFAULT_FILTER]);
   const states = useMemo(() => pageStates(filter), [filter]);
   const [menu, setMenu] = useState<Menu | null>(null);
+  // Whose pull requests, and what is searched: not saved either.
+  const [people, setPeople] = useState<string[]>([]);
+  const [text, setText] = useState('');
+  const settled = useDebounced(text, PAUSE_MS);
+  const canSearch = useCapability('get-pull-request-texts');
+  const search = useMemo(() => prParseSearch(text ? settled : ''), [text, settled]);
+  const searching = search.terms.length > 0;
+  const narrowed = searching || people.length > 0;
+  const pageSize = narrowed ? NARROWED_PAGE_SIZE : PAGE_SIZE;
   const notice = usePullNotice(pid);
 
   const opens = useOpenPullRequestsMany(pid, targets, supported);
@@ -119,8 +138,8 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
   // The closed and merged pages are read for the repositories whose open ones came.
   const readable = useMemo(() => targets.filter((target) => listings[target.folder]?.ok), [targets, listings]);
   // Each repository's pages after the first: where they start, as the page before said. They belong to one remote and one filter.
-  const [cursors, setCursors] = useState<Record<string, string[]>>({});
-  const paged = usePagedPullRequestsMany(pid, readable, states, cursors, supported);
+  const [cursors, setCursors] = useState<Record<string, PageCursor[]>>({});
+  const paged = usePagedPullRequestsMany(pid, readable, states, { cursors, size: pageSize }, supported);
   const pagedBy = useMemo(() => Object.fromEntries(paged.map((state) => [state.folder, state])), [paged]);
 
   const sides = useMemo<RepoPullRequests[]>(
@@ -133,8 +152,13 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
       })),
     [readable, listings, pagedBy, states.length],
   );
-  const merged = useMemo(() => mergeRepoPullRequests(sides, filter), [sides, filter]);
-  const nextPages = useMemo(() => (states.length ? morePages(sides, merged) : []), [sides, merged, states.length]);
+  const candidates = useMemo(() => sides.map((side) => candidatesOf(side, { filter, people })), [sides, filter, people]);
+  const searched = useMemo(() => candidates.map((side) => ({ folder: side.key, remote: remoteOf(side.key), candidates: [...side.open, ...side.pages] })), [candidates, remoteOf]);
+  const texts = useSearchTexts(pid, searched, searching && active && online);
+  const found = useMemo(() => (searching ? narrow(candidates, search, (folder) => texts[textsKey(pid, { folder, remote: remoteOf(folder) })]) : null), [searching, candidates, search, texts, pid, remoteOf]);
+  const shownSides = found?.sides ?? candidates;
+  const merged = useMemo(() => mergeRepoPullRequests(shownSides, filter), [shownSides, filter]);
+  const nextPages = useMemo(() => (states.length ? morePages(shownSides, merged, pageSize) : []), [shownSides, merged, pageSize, states.length]);
   const tags = useMemo(() => (multi ? Object.fromEntries(targets.map(({ folder }) => [folder, { name: repoLabel(folder, repositories), color: colorOf[folder] }])) : {}), [multi, targets, colorOf, repositories]);
 
   // Shown again after a while (or back from the merge screen): read the stale ones again.
@@ -155,7 +179,12 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
         .catch(() => {});
     }, [active, online, supported, folderList, pid, queryClient]),
   );
-  const reloadAll = useCallback(() => Promise.all(targets.map(({ folder }) => reloadPullRequests(pid, folder))), [pid, targets]);
+  // The search tries again the pull requests it could not read, too.
+  const retrySearch = useCallback(() => retryTexts(pid, searched), [pid, searched]);
+  const reloadAll = useCallback(() => {
+    retrySearch();
+    return Promise.all(targets.map(({ folder }) => reloadPullRequests(pid, folder)));
+  }, [pid, targets, retrySearch]);
   const pull = usePullRefresh(() => (online ? reloadAll() : undefined));
 
   const loadMore = () => {
@@ -166,7 +195,7 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
         const cursor = pagedBy[folder]?.next;
         if (!target || !cursor) continue;
         const key = pagesKey(target, states);
-        next[key] = [...(next[key] ?? []), cursor];
+        next[key] = [...(next[key] ?? []), { cursor, first: pageSize }];
       }
       return next;
     });
@@ -214,6 +243,15 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
     router.push({ pathname: '/pulls/base', params: { projectId: pid, folder, remote: remoteOf(folder) ?? '', number: String(pr.number), id: pr.id ?? '', head: pr.head, base: pr.base } });
   };
 
+  // People's choices: the authors of what the states filter shows, whoever is chosen.
+  const authored =
+    menu?.kind === 'people'
+      ? sides.flatMap((side) => {
+          const all = candidatesOf(side, { filter, people: [] });
+          return [...all.open, ...all.pages];
+        })
+      : [];
+
   // The repositories that have a choice of remote.
   const remoteChoices = targets.filter(({ folder }) => (listings[folder]?.remotes || []).length > 1);
 
@@ -233,9 +271,21 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
         }));
       });
     }
+    if (menu?.kind === 'prompt') {
+      return PR_PROMPTS.map(([kind, label]) => ({
+        label,
+        disabled: !merged.items.length,
+        onPress: () => {
+          Clipboard.setStringAsync(promptOf(kind, merged.items, (folder) => listings[folder]?.repo)).catch(() => {});
+          setPullNotice(pid, { kind: 'ok', text: promptCopied(kind, merged.items.length) });
+        },
+      }));
+    }
     return [];
   };
-  const menuTitle = menu?.kind === 'row' ? `#${menu.pr.number} ${menu.pr.title}` : menu?.kind === 'remote' ? 'Whose pull requests are listed' : menu?.kind === 'filter' ? 'Show pull requests' : undefined;
+  const menuTitles: Record<Menu['kind'], string> = { row: '', remote: 'Whose pull requests are listed', filter: 'Show pull requests', people: 'Whose pull requests to show, by their author', prompt: promptTitle(merged.items.length) };
+  const menuTitle = menu?.kind === 'row' ? `#${menu.pr.number} ${menu.pr.title}` : menu ? menuTitles[menu.kind] : undefined;
+  const hasContent = menu?.kind === 'filter' || menu?.kind === 'people';
 
   // --- Drawing ---
 
@@ -266,6 +316,7 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
           </Pressable>
         ) : null}
       </View>
+      {canSearch ? <PullsSearchField text={text} onText={setText} /> : null}
       <View style={styles.controls}>
         {remoteChoices.length ? (
           <Pressable
@@ -287,6 +338,16 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
             {filterLabel(filter)}
           </Text>
         </Pressable>
+        <Pressable onPress={() => setMenu({ kind: 'people' })} style={({ pressed }) => [styles.control, styles.flexShrink, people.length > 0 && styles.filterOn, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`People: ${prPeopleLabel(people)}`}>
+          <Ionicons name={people.length ? 'people' : 'people-outline'} size={14} color={people.length ? colors.accent : colors.textDim} />
+          <Text style={[styles.controlText, people.length > 0 && styles.filterOnText]} numberOfLines={1}>
+            {prPeopleLabel(people)}
+          </Text>
+        </Pressable>
+        <Pressable onPress={() => setMenu({ kind: 'prompt' })} style={({ pressed }) => [styles.control, pressed && styles.pressed]} accessibilityRole="button" accessibilityHint="Copy a prompt about the pull requests shown">
+          <Ionicons name="copy-outline" size={14} color={colors.textDim} />
+          <Text style={styles.controlText}>Prompt</Text>
+        </Pressable>
       </View>
       {notice ? <NoticeBar key={`${notice.kind}:${notice.text}`} notice={notice} onClose={() => setPullNotice(pid, null)} /> : null}
     </View>
@@ -300,6 +361,8 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
   const pageLoading = paged.some((state) => state.loading);
   const pageErrors = paged.filter((state) => state.error);
   const pageTotal = paged.reduce((sum, state) => sum + (state.totalCount || 0), 0);
+  // With the search or People on, the footer counts what was looked through, not what shows.
+  const pageRead = paged.reduce((sum, state) => sum + state.pages.reduce((n, page) => n + (page.items?.length ?? 0), 0), 0);
   const moreLoading = paged.some((state) => state.loadingMore);
 
   let body;
@@ -346,6 +409,7 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
     const loadingPages = states.length > 0 && pageLoading;
     body = (
       <>
+        {found ? <PullsSearchLine progress={found.progress} matches={merged.items.length} onRetry={retrySearch} /> : null}
         {failed.map((open) => (
           <View key={open.folder} style={styles.failed}>
             <Text style={styles.failedText}>
@@ -368,15 +432,17 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
                 projectId={pid}
                 folder={folder}
                 remote={remoteOf(folder)}
+                search={found ? search : undefined}
+                where={found?.where.get(rowKey(folder, pr.number))}
                 onMerge={merge}
                 onMore={(item) => setMenu({ kind: 'row', ...item })}
                 onOpen={detailed ? openDetail : undefined}
               />
             ))}
           </View>
-        ) : loadingPages ? null : (
+        ) : loadingPages || found?.progress.unread ? null : (
           <View style={styles.emptyBox}>
-            <Text style={styles.emptyTitle}>{emptyText(filter)}</Text>
+            <Text style={styles.emptyTitle}>{emptyText(filter, people, search.raw)}</Text>
           </View>
         )}
         {readable.some(({ folder }) => listings[folder]?.truncated) ? <Text style={styles.footer}>Only the newest 1000 open pull requests are listed{multi ? ' in a repository' : ''}.</Text> : null}
@@ -397,11 +463,11 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
             ) : paged.some((state) => state.pages.length) ? (
               <>
                 <Text style={styles.footerText}>
-                  {merged.pageShown} of {pageTotal} {pageWords} shown
+                  {narrowed ? pageRead : merged.pageShown} of {pageTotal} {pageWords} {narrowed ? 'read' : 'shown'}
                 </Text>
                 {nextPages.length ? (
                   <Pressable onPress={loadMore} disabled={moreLoading} style={({ pressed }) => [styles.moreButton, pressed && styles.pressed, moreLoading && { opacity: 0.5 }]} accessibilityRole="button">
-                    <Text style={styles.moreText}>{moreLoading ? 'Loading…' : 'Load 10 more'}</Text>
+                    <Text style={styles.moreText}>{moreLoading ? 'Loading…' : `Load ${pageSize} more`}</Text>
                   </Pressable>
                 ) : null}
               </>
@@ -424,7 +490,8 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
         {body}
       </ScrollView>
 
-      <Sheet visible={!!menu} title={menuTitle} options={menu?.kind === 'filter' ? undefined : menuOptions()} onClose={() => setMenu(null)}>
+      <Sheet visible={!!menu} title={menuTitle} options={hasContent ? undefined : menuOptions()} onClose={() => setMenu(null)}>
+        {menu?.kind === 'people' ? <PeopleChoices choices={prPeopleChoices(authored, people)} people={people} onPeople={setPeople} /> : null}
         {menu?.kind === 'filter' ? (
           <>
             {PR_FILTERS.map(({ key, label }) => {
@@ -500,6 +567,8 @@ const PullRequestRow = memo(function PullRequestRow({
   projectId,
   folder,
   remote,
+  search,
+  where,
   onMerge,
   onMore,
   onOpen,
@@ -511,6 +580,9 @@ const PullRequestRow = memo(function PullRequestRow({
   projectId: string;
   folder: string;
   remote: string | undefined;
+  /** The search, whose words are marked in the title, and where else it found them. */
+  search?: Search;
+  where?: SearchWhere;
   onMerge: (item: RepoPr) => void;
   onMore: (item: RepoPr) => void;
   /** Open it on a screen of its own (a newer desktop); without it the row opens on its files. */
@@ -520,6 +592,7 @@ const PullRequestRow = memo(function PullRequestRow({
   const status = prStatus(pr);
   const icon = STATE_ICONS[status];
   const block = mergeBlock(pr, repo);
+  const elsewhere = prSearchWhereText(where);
   const linkTools = <PullRequestLinkTools pr={pr} />;
   return (
     <View style={styles.item}>
@@ -534,7 +607,7 @@ const PullRequestRow = memo(function PullRequestRow({
         <Ionicons name={icon.name} size={17} color={icon.color} style={styles.rowIcon} />
         <View style={styles.flex}>
           <Text style={styles.title} numberOfLines={2}>
-            {pr.title}
+            {search ? <Marked text={pr.title} search={search} /> : pr.title}
           </Text>
           <View style={styles.badges}>
             {badges(pr).map((badge) => (
@@ -554,6 +627,7 @@ const PullRequestRow = memo(function PullRequestRow({
             {' · '}
             {whenText(pr, (iso) => relativeTime(iso))} by {pr.author}
           </Text>
+          {elsewhere ? <Text style={styles.meta}>Found in {elsewhere}</Text> : null}
           <Text style={styles.branches} numberOfLines={1}>
             {pr.head} → {pr.base}
           </Text>
@@ -613,7 +687,7 @@ const styles = StyleSheet.create({
   toolbar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.lg, minHeight: 48 },
   toolbarTitle: { color: colors.textDim, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
   summary: { color: colors.textFaint, fontSize: 12, marginTop: 2 },
-  controls: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg },
+  controls: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm, paddingHorizontal: spacing.lg },
   control: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 36, paddingHorizontal: spacing.sm + 2, borderRadius: 6, borderWidth: 1, borderColor: colors.border },
   controlText: { color: colors.textDim, fontSize: 13, flexShrink: 1 },
   filterOn: { borderColor: colors.accent, backgroundColor: 'rgba(128,136,255,0.12)' },

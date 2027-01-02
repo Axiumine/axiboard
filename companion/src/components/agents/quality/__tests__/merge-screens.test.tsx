@@ -32,6 +32,7 @@ jest.mock('@/components/PullRefresh', () => ({ usePullRefresh: () => undefined }
 jest.mock('@/components/Sheet', () => ({ Sheet: () => null }));
 jest.mock('@/components/TextPrompt', () => ({ TextPrompt: () => null }));
 jest.mock('@/components/chat/ChatMarkdown', () => ({ ChatMarkdown: () => null }));
+jest.mock('@/components/pulls/PullOverlap', () => ({ PullOverlap: () => null }));
 jest.mock('@/components/git/DiffLines', () => ({ DiffLines: () => null }));
 jest.mock('@/overview/gone-rows', () => ({ useGoneRow: () => {} }));
 

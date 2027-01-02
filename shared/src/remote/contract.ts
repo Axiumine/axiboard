@@ -11,6 +11,7 @@
 // combinators: a desktop test compares this list with them.
 
 import type { ConflictsAnswer, ConflictsAsk } from './dto-conflicts';
+import type { OverlapAsk, OverlapsAnswer, PullRequestTextsAnswer } from './dto-pulls';
 import type { SquadPresets, SquadRequest, SquadStarted } from './dto-squad';
 import type { DeviceAgentSetupChanges } from './dto-agent-setup';
 import type { ClaudeAccountsAnswer, Confirmation, Folder, PlanChange, PlanChangesAnswer, Project, ProjectPlan, ScheduleCalendarDay, ScheduleCheckAnswer, ScheduleCondition } from './dto';
@@ -351,6 +352,7 @@ type CoreMethods = {
   'get-actions-workflows': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined } | null | undefined]; result: WorkflowsAnswer };
   // remote-pull-requests.js
   'edit-pull-request': { params: [p1: string, p2: string, p3: object]; result: ReviewEditAnswer };
+  'get-overlapping-pulls': { params: [p1: string, p2: string, p3: OverlapAsk]; result: OverlapsAnswer };
   'get-pull-conflicts': { params: [p1: string, p2: string, p3: ConflictsAsk]; result: ConflictsAnswer };
   'get-pull-request-branches': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined; query?: string | null | undefined } | null | undefined]; result: BranchesAnswer };
   'get-pull-request-candidates': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; kind: 'labels' | 'users'; query?: string | null | undefined }]; result: CandidatesAnswer };
@@ -361,6 +363,7 @@ type CoreMethods = {
   'get-pull-request-file-diff': { params: [p1: string, p2: string, p3: { remote?: string | null; number?: number; sha?: string; path: string; oldPath?: string | null; status?: 'added' | 'deleted' | 'modified' | 'renamed' }]; result: FileDiffAnswer };
   'get-pull-request-files': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; number: number }]; result: FilesAnswer };
   'get-pull-request-job-log': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; jobId: number }]; result: ReviewLogAnswer };
+  'get-pull-request-texts': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; numbers: number[] }]; result: PullRequestTextsAnswer };
   'get-pull-request-viewed': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; number: number }]; result: ViewedAnswer };
   'get-pull-requests': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined; maxAge?: Maybe<number> } | null | undefined]; result: OpenListing };
   'get-pull-requests-page': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; states: ('CLOSED' | 'MERGED')[]; first?: number | null | undefined; after?: string | null | undefined }]; result: PageListing };

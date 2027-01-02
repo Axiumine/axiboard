@@ -8,27 +8,8 @@ import { mergeRepoLists } from '../../../../shared/src/repo-selection';
 import { gitRepoColors } from '../worktrees/repo-tabs';
 import { titleEditOf, type TitleEdit } from './list';
 import { PR_DEFAULT_FILTER, prMergeLists, prPageStates } from './list-helpers';
-import { prByPeople, prPromptText, prSearchMatch, type PrTexts, type PromptRepo, type Search, type SearchWhere } from './search';
+import { prByPeople, prPromptText, prSearchIn, type PrTexts, type PromptRepo, type SearchWhere } from './search';
 import { prFilterOf, prPageItems, prPeopleOf, prRepoIndex, prRepoLabel, prRepoState, prSearchOf, prShownRepos, type Pr, type PrEntry, type PrMerged, type PrMergedRow, type PrRepoData, type PrTabState, type PrTextsState, type PrView, type Project } from './tab-model';
-
-/** Of the candidates, those the search finds and where, and how many of their texts have come and are to come. */
-function searchShown(candidates: Pr[], texts: Pick<PrTextsState, 'map' | 'failed'>, search: Search): Pick<PrView, 'items' | 'where' | 'read' | 'unread'> {
-  const where = new Map<number, SearchWhere>();
-  const items: Pr[] = [];
-  let read = 0;
-  let unread = 0;
-  for (const pr of candidates) {
-    const known = texts.map.get(pr.number) || null;
-    if (known) read++;
-    else if (!texts.failed.has(pr.number)) unread++;
-    const result = prSearchMatch(pr, known, search);
-    if (result.match) {
-      items.push(pr);
-      where.set(pr.number, result.where);
-    }
-  }
-  return { items, where, read, unread };
-}
 
 /**
  * What the list shows for the states filter, People and the search: { items,
@@ -44,7 +25,7 @@ export function prShownView(data: Pick<PrRepoData, 'open' | 'page'> & { texts?: 
   const narrowed = people.length > 0 || search.terms.length > 0;
   if (!search.terms.length) return { items: candidates, candidates, search, where: null, read: 0, unread: 0, people, narrowed };
   const texts = data.texts || { map: new Map<number, PrTexts>(), failed: new Set<number>() };
-  return { ...searchShown(candidates, texts, search), candidates, search, people, narrowed };
+  return { ...prSearchIn(candidates, texts, search), candidates, search, people, narrowed };
 }
 
 /** The repositories shown with their data and the name and color their rows carry. */

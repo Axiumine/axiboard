@@ -50,12 +50,14 @@ const LINKS = 'a session of the terminal is opened from its list, which says who
 const WINDOWS = 'the shortcuts are those of the windows of the computer app, which the terminal version has not: its own keys are fixed';
 const LOG = 'the log is a file of this computer, in the data folder: it is read with any program';
 const LAUNCH = 'no screen of the terminal starts again a session that ended before its first message: a new one is started from the list';
-const OUTSIDE = 'the apps outside Axiboard come in through the tunnel of the phone access: no screen of the terminal lists them yet, and a paired device changes them';
+const OUTSIDE = 'the terminal is the computer: its page of the apps outside Axiboard (views/access) uses the computer’s own methods (external-apps-…)';
 const PICKED = 'no screen of the terminal picks a file of the computer yet';
 const PROJECTS_ONLY = 'the tasks are those of a project: no screen of the terminal shows a folder outside the projects yet';
 const FIRST = 'the terminal version has no first steps: each thing they set is in its settings';
 const STAR = 'the terminal version asks for no star';
 const CONFLICTS = 'no screen of the terminal shows the conflicts of a pull request side by side yet';
+const OVERLAP = 'no screen of the terminal says which other pull requests change the same files yet';
+const TEXTS = 'the list of pull requests of the terminal has no search yet';
 
 export const EXCLUDED: Readonly<Record<string, string>> = {
   'get-agent-page': AGENTS,
@@ -163,6 +165,8 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'get-code-symbol': CODE,
   'rename-code-symbol': CODE,
   'get-pull-conflicts': CONFLICTS,
+  'get-overlapping-pulls': OVERLAP,
+  'get-pull-request-texts': TEXTS,
   'get-computer-shortcuts': WINDOWS,
   'set-computer-shortcut': WINDOWS,
   'reset-computer-shortcuts': WINDOWS,

@@ -92,6 +92,9 @@
 .wb-sticky { border-radius: 4px; padding: 14px; box-shadow: 0 1px 3px var(--wb-shadow); }
 .wb-sticky .wb-words { height: 100%; overflow: hidden; line-height: 1.4; }
 .wb-text .wb-words { width: 100%; line-height: 1.4; }
+.wb-text.is-auto .wb-words { width: max-content; }
+.wb-text.is-auto :is(.wb-rich p, .ProseMirror) { white-space: pre; overflow-wrap: normal; }
+.wb-text.is-auto .wb-editor { width: max-content; min-width: 2px; }
 .wb-shape .wb-outline { position: absolute; inset: 0; overflow: visible; }
 .wb-shape .wb-words { position: absolute; display: flex; flex-direction: column; justify-content: center; text-align: center; line-height: 1.35; font-weight: 500; }
 .wb-shape .wb-words[data-valign='top'] { justify-content: flex-start; }

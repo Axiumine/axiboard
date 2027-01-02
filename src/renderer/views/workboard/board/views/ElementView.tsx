@@ -41,7 +41,9 @@ export const ElementView = memo(function ElementView({ element, rank, isSelected
     [engine, id, element.box, rot],
   );
   if (hidden) return <></>;
-  const classes = `wb-el wb-${kind}${isSelected ? ' is-selected' : ''}${isEditing ? ' is-writing' : ''}${mark === undefined ? '' : ' is-new'}`;
+  // A text with no width of its own is as wide as its words: they are not wrapped.
+  const auto = element.kind === 'text' && element.props.auto ? ' is-auto' : '';
+  const classes = `wb-el wb-${kind}${auto}${isSelected ? ' is-selected' : ''}${isEditing ? ' is-writing' : ''}${mark === undefined ? '' : ' is-new'}`;
   return (
     <div ref={register} id={`wb-el-${id}`} className={classes} data-id={id} role="group" aria-label={spokenName(element, engine.doc.get)} style={{ zIndex: rank + 1, ...colorsOf(element) }}>
       <Contents element={element} isEditing={isEditing} />

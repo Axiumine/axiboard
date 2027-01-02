@@ -12,6 +12,7 @@ import { marquee } from './marquee';
 import { move } from './move';
 import { pan } from './pan';
 import { resize, type Handle } from './resize';
+import { tick } from './tick';
 import { pinch, type Finger } from './touch';
 import { connect, endAt, moveEnd } from './wire';
 
@@ -104,6 +105,7 @@ export function pointerDown(kit: Kit, event: ReactPointerEvent): void {
   endWriting(kit);
   kit.focus();
   kit.ui.setState({ popup: null });
+  if (kit.ui.getState().tool === 'select' && tick(kit, event.nativeEvent, target)) return;
   const from = event.nativeEvent;
   event.currentTarget.setPointerCapture(event.pointerId);
   const press = pressOf(kit, from);

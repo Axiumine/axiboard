@@ -48,7 +48,7 @@
       },
       "bodyHtml": [
         "<body>",
-        "  <div id=\"app-container\" style=\"--smap-beside: 46%\">",
+        "  <div id=\"app-container\" style=\"--smap-beside: 46%; --smap-map-part: 54fr; --smap-page-part: 46fr\">",
         "    <div id=\"sidebar-dock-rail\">",
         "      <button aria-label=\"Attach the sidebar to this window\" class=\"sidebar-window-btn\" id=\"sidebar-attach-btn\" title=\"Attach the sidebar to this window\" type=\"button\"></button>",
         "      <button aria-label=\"Show the sidebar window\" class=\"sidebar-window-btn\" id=\"sidebar-show-btn\" title=\"Show the sidebar window\" type=\"button\"></button>",

@@ -13,7 +13,7 @@ import { readPendingCalls } from './pending-calls-read';
 import { lastAssistantMessage } from './session-preview';
 import type { ConversationPart, TranscriptEntry, TranscriptHarness, TranscriptRead } from './transcript-reader';
 import { ConversationCounts } from './conversation-counts';
-import { conversationBefore, conversationTail, isConversationEntry, isMessageEntry, readFromEnd, readTranscriptEntries, readViewerEntriesSince, startWithin } from './transcript-reader';
+import { conversationBefore, conversationTail, isConversationEntry, isEntry, isMessageEntry, readFromEnd, readTranscriptEntries, readViewerEntriesSince, startWithin } from './transcript-reader';
 
 /**
  * A cached session, as far as the reads go: its CLI, and what the CLIs read of a
@@ -98,7 +98,7 @@ function plainEnd(path: string, count: number, maxBytes?: number): Promise<Conve
     const entries = conversation.slice(startWithin(conversation, Math.max(0, end - count), end, maxBytes), end);
     return { entries, cursor, messages: messagesIn(entries) };
   };
-  const conversationOf = (entries: unknown[]) => (entries as TranscriptEntry[]).filter(isConversationEntry);
+  const conversationOf = (entries: unknown[]) => entries.filter(isEntry).filter(isConversationEntry);
   const enough = (entries: unknown[], _bytes: number, cursor: number): ConversationEnd | undefined => {
     const conversation = conversationOf(entries);
     const { length } = conversation;

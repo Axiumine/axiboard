@@ -28,6 +28,7 @@ import { diffRows, hunkPick, lineMenu, linesLabel, NO_PICKS, pickedLines, stageV
 import { changedLineIndices, parseUnifiedDiff } from '@axiboard/shared/git-diff-model';
 import { request, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
+import { PopOutButton } from '@/windows/PopOut';
 import type { SideDiff } from '@axiboard/shared/remote/dto-git';
 
 /**
@@ -120,7 +121,7 @@ export default function DiffScreen() {
 
   return (
     <View style={styles.screen}>
-      <Stack.Screen options={{ title: (path || '').split('/').pop() || 'Diff', headerRight: undefined }} />
+      <Stack.Screen options={{ title: (path || '').split('/').pop() || 'Diff', headerRight: () => <PopOutButton kind="diff" params={{ projectId, folder, path, oldPath, side: sideParam, from, to, code, status }} /> }} />
       {result.isLoading ? <ActivityIndicator style={{ margin: spacing.xl }} color={colors.accent} /> : null}
       {result.data?.error ? <Text style={styles.empty}>{result.data.error}</Text> : null}
       {side && !result.isLoading && !result.data?.error ? (

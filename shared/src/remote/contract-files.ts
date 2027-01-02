@@ -4,7 +4,7 @@
 // has the rules).
 
 import type { DraftPlace, FileDraftAnswer, FileDraftKept, ListedDraft } from './dto-drafts';
-import type { FileWatched, MemoriesAnswer, OpenedFileAdded, OpenedFilesAnswer, ProjectFile, SidebarCounts } from './dto-files';
+import type { FileWatched, FoundFiles, MemoriesAnswer, OpenedFileAdded, OpenedFilesAnswer, ProjectFile, SidebarCounts } from './dto-files';
 
 type FilesPageMethods = {
   'get-memories': { params: []; result: MemoriesAnswer };
@@ -27,6 +27,8 @@ type FilesPageMethods = {
   'watch-open-file': { params: [p1: DraftPlace]; result: FileWatched };
   'unwatch-open-file': { params: [p1: string]; result: boolean };
   'get-file-change-base': { params: [p1: DraftPlace]; result: { base: string | null } };
+  // Go to File: what is typed, over the folders of a project. The computer matches, with the rules of quick-open-match.
+  'find-project-files': { params: [p1: string[], p2: string, p3?: number | null]; result: FoundFiles };
   'save-listed-file': { params: [p1: string, p2: string, p3?: string | null | undefined]; result: unknown };
 };
 

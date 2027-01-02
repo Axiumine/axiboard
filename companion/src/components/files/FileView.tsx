@@ -36,6 +36,7 @@ import { useAreaWidth, useLayoutClass } from '@/layout/size';
 import { useConnection } from '@/store/connection';
 import { chrome, colors, spacing } from '@/theme';
 import { DEVICE } from '@/shell/words';
+import { useFileWindow } from '@/windows/PopOut';
 
 const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
@@ -52,7 +53,8 @@ function failureText(name: string, data: { error?: string; code?: string } | und
  * PowerPoint presentations to look at, and any file to share. Text is shown in the code editor (CodeEditor), which
  * Edit makes editable in place; Markdown is shown formatted, or raw in the
  * editor. `inline` draws its own bar (beside the tree of the Files tab on a
- * wide screen); otherwise its buttons go in the screen's header.
+ * wide screen); otherwise its buttons go in the screen's header. Of several files open at once the one in front (`isFront`)
+ * is the command palette's.
  * While editing, the cursor bar sits over the keyboard (CursorBar). Find (the
  * magnifier, or Cmd/Ctrl+F on a keyboard) puts the find bar over the text,
  * with Replace while editing (FindBar).
@@ -65,7 +67,7 @@ function failureText(name: string, data: { error?: string; code?: string } | und
  * is marked; a Markdown file then opens raw, where lines are lines. With
  * `section` (a link) the formatted Markdown opens at that heading.
  */
-export function FileView({ source, line, section, inline = false }: { source: FileSource; line?: number; section?: string; inline?: boolean }) {
+export function FileView({ source, line, section, inline = false, isFront = true }: { source: FileSource; line?: number; section?: string; inline?: boolean; isFront?: boolean }) {
   const { root, path } = sourcePlace(source);
   const online = useConnection((s) => s.status.state === 'online');
   const file = useQuery({
@@ -227,13 +229,16 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
   const filePath = source.kind === 'local' || !path ? '' : source.kind === 'listed' ? source.filePath : `${root}/${path}`;
 
   // The buttons the name leaves room for; the others are in the "more" menu.
-  const keys = headerKeys({ isEditing: editing, canFind, isText, isMarkdown, hasPath: !!filePath, canShare });
+  const openInWindow = useFileWindow();
+  const toWindow = openInWindow && source.kind !== 'local' ? () => openInWindow('file', source.kind === 'listed' ? { listed: source.filePath } : { root, path }) : null;
+  const keys = headerKeys({ isEditing: editing, canFind, isText, isMarkdown, hasPath: !!filePath, canShare, canPopOut: !!toWindow });
   const hidden = overflowing(keys, buttonsRoom((inline && barWidth) || areaWidth, { isInline: inline, isEditing: editing }));
   const sees = (key: FileButtonKey) => keys.includes(key) && !hidden.includes(key);
   const more = hidden.length ? <HeaderButton icon="ellipsis-horizontal" accessibilityLabel="More actions" onPress={() => setMenu(true)} /> : null;
   const pick = (choice: MenuPick) => {
     if (choice === 'find') toggleFind();
     else if (choice === 'raw') toggleRaw();
+    else if (choice === 'window') toWindow?.();
     else editor.current?.[choice]();
   };
 
@@ -265,6 +270,7 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
         {sees('ask') ? <AskSelectionButton filePath={filePath} read={() => editor.current?.getSelection()} /> : null}
         {sees('who') ? <WhoChangedButton filePath={filePath} /> : null}
         {sees('share') ? <ShareButton root={root} path={path} name={name} known={known} /> : null}
+        {sees('window') ? <HeaderButton icon="open-outline" accessibilityLabel="Open in a window of its own" onPress={() => toWindow?.()} /> : null}
         {more}
         {sees('edit') ? <HeaderButton icon="create-outline" accessibilityLabel={`Edit ${name}`} onPress={startEditing} /> : null}
       </View>
@@ -277,18 +283,23 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
   const onEditor = (action: CodeAction) => (inEditor ? () => void code.run(action) : undefined);
 
   usePaletteHere(() =>
-    fileCommands(name, {
-      definition: onEditor('definition'),
-      usages: onEditor('usages'),
-      rename: onEditor('rename'),
-      symbols: onEditor('symbols'),
-      line: onEditor('line'),
-      find: canFind ? () => setFindOpen(true) : undefined,
-      edit: !editing && isText ? startEditing : undefined,
-      save: editing && edit.dirty ? () => void save() : undefined,
-      undo: editing && edit.canUndo ? () => editor.current?.undo() : undefined,
-      redo: editing && edit.canRedo ? () => editor.current?.redo() : undefined,
-    }),
+    fileCommands(
+      name,
+      !isFront
+        ? {}
+        : {
+            definition: onEditor('definition'),
+            usages: onEditor('usages'),
+            rename: onEditor('rename'),
+            symbols: onEditor('symbols'),
+            line: onEditor('line'),
+            find: canFind ? () => setFindOpen(true) : undefined,
+            edit: !editing && isText ? startEditing : undefined,
+            save: editing && edit.dirty ? () => void save() : undefined,
+            undo: editing && edit.canUndo ? () => editor.current?.undo() : undefined,
+            redo: editing && edit.canRedo ? () => editor.current?.redo() : undefined,
+          },
+    ),
   );
 
   let body;

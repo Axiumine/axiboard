@@ -3,6 +3,7 @@
 import { useCallback } from 'react';
 import { create } from 'zustand';
 
+import type { Editors } from '@/files/editors/model';
 import type { ActivityPeriod, ActivityView, PickedSignal } from '@/activity/model';
 import type { GitlabView } from '@/gitlab/model';
 import type { GitView, KnowledgeView, ProjectTab, ScrollKey, SessionsMode, SessionView } from './tabs';
@@ -52,7 +53,8 @@ export type ProjectUi = {
   files?: FilesUi;
 };
 
-export type FilesUi = { root?: string; expanded?: Record<string, string[]>; selected?: Record<string, string | null> };
+/** `editors`: the files open beside the tree, where there is room for them (files/editors). */
+export type FilesUi = { root?: string; expanded?: Record<string, string[]>; selected?: Record<string, string | null>; editors?: Editors };
 
 const DEFAULT_UI: ProjectUi = Object.freeze({ tab: 'overview', scroll: Object.freeze({}) }) as ProjectUi;
 

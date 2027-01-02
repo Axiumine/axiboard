@@ -97,11 +97,14 @@ describe('a file added to the Files of the computer', () => {
   });
 
   it('is not offered by an older computer, nor with none', async () => {
+    // A file with no name yet needs no computer until it is saved.
     desktop.methods.clear();
-    expect(textsOf(await show(<AddFile />))).toEqual([]);
+    expect(textsOf(await show(<AddFile />))).not.toContain('Add a file of the computer…');
     desktop.methods.add('add-opened-file');
     desktop.state.status = { state: 'offline' };
-    expect(textsOf(await show(<AddFile />))).toEqual([]);
+    const texts = textsOf(await show(<AddFile />));
+    expect(texts).not.toContain('Add a file of the computer…');
+    expect(texts).toContain('New untitled file');
   });
 });
 

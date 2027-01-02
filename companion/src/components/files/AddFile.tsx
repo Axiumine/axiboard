@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// "Add a file…" of the computer's Files: any file of it, which then is in the list for the computer and every device, and opens.
+// Over the files: a new file with no name yet, and "Add a file…" of the computer's Files: any file of it, which then is in
+// the list for the computer and every device, and opens.
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
@@ -9,6 +10,7 @@ import { FileBrowser } from '@/components/pick/FileBrowser';
 import { SectionLink } from '@/components/project/Section';
 import { Sheet } from '@/components/Sheet';
 import { listedFileHref } from '@/files/open-listed';
+import { newUntitledHref } from '@/files/untitled';
 import { act } from '@/projects/queries';
 import { queryClient } from '@/remote/query';
 import { useCapability, useConnection } from '@/store/connection';
@@ -29,14 +31,14 @@ export function AddFile() {
   const online = useConnection((s) => s.status.state === 'online');
   const isOffered = useCapability('add-opened-file');
   const [open, setOpen] = useState(false);
-  if (!online || !isOffered) return null;
   const pick = (file: string) => {
     setOpen(false);
     void addFile(file);
   };
   return (
     <View style={styles.link}>
-      <SectionLink label="Add a file of the computer…" onPress={() => setOpen(true)} />
+      <SectionLink label="New untitled file" onPress={() => router.push(newUntitledHref())} />
+      {online && isOffered ? <SectionLink label="Add a file of the computer…" onPress={() => setOpen(true)} /> : null}
       <Sheet visible={open} title="Add a file of the computer" onClose={() => setOpen(false)}>
         <FileBrowser onPick={pick} />
       </Sheet>

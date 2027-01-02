@@ -70,6 +70,7 @@ const REMOTE_MODULES = [
   'remote-pinned-files',
   'remote-plan-move',
   'remote-session-folders',
+  'remote-quick-open',
   'remote-repo-page',
   'remote-schedules',
   'remote-screen-yes',

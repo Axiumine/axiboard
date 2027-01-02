@@ -1161,6 +1161,10 @@
   "params": 0,
   "kind": "run"
  },
+ "get-voice-turns": {
+  "params": 0,
+  "kind": "run"
+ },
  "get-worktree-settings": {
   "params": 1,
   "kind": "channel"
@@ -1395,6 +1399,10 @@
  },
  "pause-voice-plan": {
   "params": 1,
+  "kind": "run"
+ },
+ "pick-for-voice": {
+  "params": 2,
   "kind": "run"
  },
  "plan-agent-calibration": {
@@ -1710,6 +1718,10 @@
   "params": 1,
   "kind": "channel"
  },
+ "say-to-voice": {
+  "params": 1,
+  "kind": "run"
+ },
  "search": {
   "params": 3,
   "kind": "channel"
@@ -1918,6 +1930,10 @@
  },
  "stop-voice-plan": {
   "params": 1,
+  "kind": "run"
+ },
+ "stop-voice-thinking": {
+  "params": 0,
   "kind": "run"
  },
  "suggest-worktree-path": {

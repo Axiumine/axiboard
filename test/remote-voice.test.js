@@ -196,10 +196,6 @@ test('a phone that tries to approve, change, answer or go on with a plan is refu
     ['act-on-voice-plan', { act: 'show-where', plan: exact, stepId: 'step-1', app: 'Notes', goesTo: null }],
     ['resume-voice-plan', 'p1'],
     ['get-voice-board'],
-    ['get-voice-turns'],
-    ['say-to-voice', 'do it', 0],
-    ['pick-for-voice', 1, 1],
-    ['stop-voice-thinking'],
   ];
   for (const [method, ...params] of tries) assert.deepEqual(await call(method, ...params), { refused: `Not available remotely: ${method}` });
   assert.deepEqual(reached, []);

@@ -4,9 +4,8 @@
 // which is what an agent is asked, after the yes that any session with a task waits for.
 
 import type { AppCommand } from '../../common/shortcuts/app-commands';
-import type { OpenedBy } from '../listening/listener';
 import type { ImmediateDeps } from './immediate';
-import { answersFor } from './levels';
+import { answersFor, type SaidBy } from './levels';
 import type { Start } from './meaning';
 import type { Change } from './turns';
 import { VOICE_ID, VOICE_NAME } from './voice-id';
@@ -51,7 +50,7 @@ export class ImmediateStarts {
   }
 
   /** As many as the user asks for: only a model has a limit, and the app's name alone. One that makes a worktree is asked about, as it changes the repository. */
-  async start(turn: number, asked: Start, by: OpenedBy): Promise<Change> {
+  async start(turn: number, asked: Start, by: SaidBy): Promise<Change> {
     const { prompt } = asked;
     if (prompt !== undefined) return this.#withTask(turn, { ...asked, prompt }, by);
     const { start, makesWorktree, widens, ...question } = this.#deps.sessions.empty(asked);
@@ -69,7 +68,7 @@ export class ImmediateStarts {
   }
 
   /** A session with a task: the yes that any of them waits for. */
-  async #withTask(turn: number, asked: Start & { prompt: string }, by: OpenedBy): Promise<Change> {
+  async #withTask(turn: number, asked: Start & { prompt: string }, by: SaidBy): Promise<Change> {
     const { start, ...question } = this.#deps.sessions.withTask(asked);
     if (!this.#deps.permissions.may('start_session', { by, hasOthersText: false })) {
       const refused = await this.#refusedBy(turn, question, { tool: 'start_session', why: WHY_ASKED.start_session });

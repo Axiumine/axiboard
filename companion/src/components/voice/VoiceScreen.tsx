@@ -10,8 +10,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { VoiceBoardDto, VoicePlanDto, VoiceStepDto } from '@axiboard/shared/remote/dto-voice';
 import { FactoryButton } from '@/components/factory/FactoryButton';
 import { ErrorText, Hint } from '@/components/form';
+import { VoiceSaid } from '@/components/voice/VoiceSaid';
 import { colors, spacing } from '@/theme';
 import { endOrPause, useHasVoice, useVoice } from '@/voice/queries';
+import { useMaySay } from '@/voice/said';
 import { PLAN_TEXT, sentText, stepState, stepText, thinkingText, voiceText, whoWrote } from '@/voice/words';
 
 const STATE_COLOR: Partial<Record<VoiceStepDto['state'], string>> = { running: colors.accent, done: colors.running, failed: colors.danger };
@@ -87,15 +89,17 @@ export function VoiceScreen() {
   const insets = useSafeAreaInsets();
   const isOffered = useHasVoice();
   const voice = useVoice();
-  const none = isOffered ? 'No plan now. Ask the voice, at the computer, to think a task through.' : 'This computer has no voice to look at, or it is not connected.';
+  const maySay = useMaySay();
+  const none = isOffered ? `No plan now. Ask the voice${maySay ? '' : ', at the computer,'} to think a task through.` : 'This computer has no voice to look at, or it is not connected.';
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.lg }]}>
+    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.lg }]} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       {voice ? (
         <Text style={styles.now} accessibilityLabel={`The voice: ${voiceText(voice)}`} accessibilityLiveRegion="polite">
           {voiceText(voice)}
         </Text>
       ) : null}
       {voice?.board ? <Board board={voice.board} /> : <Hint>{none}</Hint>}
+      <VoiceSaid />
     </ScrollView>
   );
 }

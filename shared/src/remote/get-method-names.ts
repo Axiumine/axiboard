@@ -192,6 +192,7 @@ const GET_METHODS = [
   'get-usage',
   'get-voice',
   'get-voice-thinkers',
+  'get-voice-turns',
   'get-worktree-settings',
 ] as const;
 

@@ -13,6 +13,12 @@ import type { Control } from './vocabulary';
 
 export type Level = 'none' | Answers;
 
+/** How a command came: said here with the microphone opened by hand or by the app's name, or sent from a paired device, where it was typed or dictated. */
+export type SaidBy = OpenedBy | 'device';
+
+/** Whether the user meant it for sure: they opened the microphone with their hand, or sent it from a device. Anything else may be a sound of the computer. */
+export const isMeant = (by: SaidBy): boolean => by === 'hand' || by === 'device';
+
 /** All the voice can do. */
 export type VoiceActionName = 'find' | 'read' | 'show_card' | 'open' | 'start_empty_session' | 'watch' | 'add_note' | 'put_draft' | 'start_empty_session_in_worktree' | 'start_more_empty_sessions' | 'update_plan' | 'start_session' | 'send_to_session' | 'approve_plan' | 'give_screen_control' | 'stop_session';
 
@@ -84,7 +90,16 @@ export const BY_NAME = {
   pick: false,
 } as const satisfies Readonly<Record<Control['kind'], boolean>>;
 
-export const mayDecide = (kind: Control['kind'], by: OpenedBy): boolean => by === 'hand' || BY_NAME[kind];
+/**
+ * What can be decided with words that come from a paired device. Whoever wrote
+ * them means them, but a device says yes with a press alone, on what it shows:
+ * the questions have buttons there, and words may come late.
+ */
+const BY_DEVICE = { ...BY_NAME, again: true, undo: true } as const satisfies Readonly<Record<Control['kind'], boolean>>;
+
+const DECIDES = { name: BY_NAME, device: BY_DEVICE } as const;
+
+export const mayDecide = (kind: Control['kind'], by: SaidBy): boolean => by === 'hand' || DECIDES[by][kind];
 
 /**
  * What is free when the user asks for it (above), by the app's name alone. What

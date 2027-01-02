@@ -55,6 +55,14 @@ test("what may not be the user's wish is asked about, until they allow that too"
   }
 });
 
+test('for the screen a device is asked whatever they allow, and for the rest it is as the user at the computer', () => {
+  const byDevice = { by: 'device', hasOthersText: false };
+  const all = allowing('voiceMayStop', 'voiceMayCarryOut', 'voiceMayUseScreen', 'voiceMayWhenUnsure');
+  assert.deepEqual([all.may('stop_session', byDevice), all.may('give_screen_control', byDevice), allowing('voiceMayStop').may('stop_session', { ...byDevice, hasOthersText: true })], [true, false, false]);
+  const contentOf = (more) => planContent(planSaid({ steps: [step(), step(more)] }), resolve);
+  assert.deepEqual([all.mayCarryOut(contentOf({}), byDevice), all.mayCarryOut(contentOf({ apps: ['Numbers'] }), byDevice)], [true, false]);
+});
+
 test('a plan begins by itself only with all that its steps do, and when it asks nothing', () => {
   const contentOf = (more, rest = {}) => planContent(planSaid({ steps: [step(), step(more)], ...rest }), resolve);
   const session = { sessions: [{ project: 'p1', prompt: 'Scrivi' }] };
